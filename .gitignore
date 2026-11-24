@@ -1,0 +1,28 @@
+# Real settings and secrets (the .env.example files show what to fill in)
+.env
+!.env.example
+
+# Databases: accounts, password hashes, user data
+*.db
+*.sqlite
+*.sqlite3
+
+# Firmware build output (rebuilt by the Developer login)
+webapp/backend/firmware_builds/
+
+# Installed packages and build output
+node_modules/
+.venv/
+venv/
+dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local tools and editors
+.claude/
+.vscode/
+.idea/
+*.log
+.DS_Store
+Thumbs.db

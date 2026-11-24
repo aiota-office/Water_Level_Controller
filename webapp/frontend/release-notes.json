@@ -1,0 +1,14 @@
+[
+  {
+    "version": "0.4.0",
+    "date": "2026-11-20",
+    "title": "Updates in Profile, safer login",
+    "notes": [
+      "When a new version of the app is ready, a red dot appears on Profile. Open Profile and press Update now.",
+      "Safer login: after a few wrong passwords the login waits a few minutes before it accepts another try.",
+      "You stay logged in on your phone for up to 30 days, and Log out ends that login at once.",
+      "Changing your password logs you out on your other phones and computers.",
+      { "text": "The \"no reading\" help on a sensor tile is smaller and opens when you tap it. The install checklist now names the HC-SR04 sensor.", "roles": ["technician", "developer"] }
+    ]
+  }
+]
