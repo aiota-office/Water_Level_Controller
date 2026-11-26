@@ -307,9 +307,9 @@ Every build counts as an update, even if you forget to change the version number
 | App name, colours, install settings | `frontend/public/manifest.webmanifest` and `frontend/index.html` |
 | The 3D digital twin (apartment block, roof tank, underground tank, pump set, pipes, control panel) | `frontend/src/components/three/SiteScene.jsx` and the parts in `frontend/src/components/three/site/` |
 | Where each part stands (building size, tank positions, pipe routes) | `frontend/src/components/three/site/layout.js` |
-| The animated India map on the home page (outline, city list, order the cities light up) | `frontend/src/lib/indiaMap.js` (outline follows the Government of India's boundary) and `frontend/src/components/IndiaImpact.jsx` |
+| The 3D India map on the home page (outline, city list, order the cities light up) | `frontend/src/lib/indiaMap.js` (outline follows the Government of India's boundary), `frontend/src/components/IndiaImpact.jsx` (the story and the numbers; also a flat map for phones without WebGL) and `frontend/src/components/three/IndiaMap3D.jsx` (the 3D model, colours for light and dark theme) |
 | The three headline numbers on the home page (installations, water saved, energy saved) | `frontend/src/siteStats.js`: type the real figures there and set `sample` to `false` to remove the "Sample figures" tag |
-| Home page text (how it works, an example day, features, FAQ) | `frontend/src/pages/Landing.jsx` (styles in `src/styles-landing.css`) |
+| Home page text (how it works, features, FAQ) | `frontend/src/pages/Landing.jsx` (styles in `src/styles-landing.css`) |
 
 The same 3D twin is used on the home page, the owner's dashboard and the technician's user page. It takes the two tank levels (in percent), the motor state and the low / full / minimum thresholds. A level of -1 means "sensor error" and shows a red sensor light. Everything is drawn in code, so nothing is downloaded when the page opens. On small phones the shadows are switched off to keep it smooth.
 

@@ -1,4 +1,4 @@
-// The front page: the live 3D digital twin, how JALOTA works, a day in its life, features, FAQ and the four logins.
+// The front page: the live 3D digital twin, how JALOTA works, features, FAQ and the four logins.
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth.jsx";
@@ -199,18 +199,10 @@ function HowItWorks({ demo }) {
   );
 }
 
-// ---------- an example day ----------
-const DAY = [
-  { time: "05:40", icon: "drop", title: "Overhead tank drops to 30%", text: "The controller starts the motor by itself, before anyone is awake.", tone: "#2f9be0" },
-  { time: "06:15", icon: "check", title: "Tank reaches full", text: "The motor stops. The pump rests and nothing overflows.", tone: "#22a55b" },
-  { time: "11:05", icon: "alert", title: "Ground tank is getting low", text: "An alert reaches your inbox, so you can call for a refill in time.", tone: "#e08a1e" },
-  { time: "18:30", icon: "clock", title: "Evening schedule runs", text: "The top-up you scheduled runs, then hands control back to Auto.", tone: "#8a63e6" },
-];
-
 // ---------- feature cards: each one carries a small live picture ----------
 const FEATURES = [
   { id: "twin", icon: "tank", tag: "Digital twin", title: "See your site breathe",
-    text: "A live 3D twin of your tanks, pipes and pump. Owners watch the water move; technicians check an installation from the office instead of driving out.", wide: true, hue: "#2f9be0" },
+    text: "A live 3D twin of your tanks, pipes and pump. Owners watch the water move; technicians check an installation from the office instead of driving out.", hue: "#2f9be0" },
   { id: "auto", icon: "wifi", tag: "Works offline", title: "Smart enough to work alone",
     text: "Router off? Internet gone? The controller keeps deciding on site, so your water never waits for a connection.", hue: "#22a55b" },
   { id: "safe", icon: "shield", tag: "Protection", title: "A safety net that never sleeps",
@@ -220,7 +212,7 @@ const FEATURES = [
   { id: "clock", icon: "clock", tag: "Control", title: "Your pump, on your clock",
     text: "Schedule the hours that suit you, or switch ON, OFF or Auto from your phone. Share view-only or full control with family.", hue: "#8a63e6" },
   { id: "ota", icon: "refresh", tag: "Over the air", title: "Always the latest, never a gamble",
-    text: "New controller software installs over Wi-Fi, proves it works, and rolls back by itself if it does not. The app tells you when it has an update too.", wide: true, hue: "#17a2b8" },
+    text: "New controller software installs over Wi-Fi, proves it works, and rolls back by itself if it does not. The app tells you when it has an update too.", hue: "#17a2b8" },
 ];
 
 function FeatureVisual({ id }) {
@@ -423,17 +415,6 @@ export default function Landing() {
         <p className="lp-sub reveal">From the tank lid to your phone in five steps. Tap a step, or let it play.</p>
         <HowItWorks demo={demo} />
 
-        <h3 className="lp-day-title reveal">A day with JALOTA <small>an example</small></h3>
-        <div className="lp-day">
-          {DAY.map((d, i) => (
-            <article key={d.time} className="lp-day-card reveal" style={{ "--tone": d.tone, "--i": i }}>
-              <span className="lp-day-time">{d.time}</span>
-              <span className="lp-day-icon"><Icon name={d.icon} size={20} /></span>
-              <h4>{d.title}</h4>
-              <p>{d.text}</p>
-            </article>
-          ))}
-        </div>
       </section>
 
       <section id="features" className="lp-section">
@@ -441,7 +422,7 @@ export default function Landing() {
         <p className="lp-sub reveal">Everything a pump needs to stay safe, and everything you need to trust it.</p>
         <div className="lp-bento">
           {FEATURES.map((f, i) => (
-            <article key={f.id} className={`lp-tile lp-tile-x reveal ${f.wide ? "wide" : ""}`} style={{ "--hue": f.hue, "--i": i }} onMouseMove={glow}>
+            <article key={f.id} className="lp-tile lp-tile-x reveal" style={{ "--hue": f.hue, "--i": i }} onMouseMove={glow}>
               <div className="lp-tile-copy">
                 <div className="lp-tile-top"><span className="lp-tile-icon"><Icon name={f.icon} size={22} /></span><span className="lp-tile-tag">{f.tag}</span></div>
                 <h3>{f.title}</h3>

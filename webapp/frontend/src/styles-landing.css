@@ -121,10 +121,9 @@
   background: linear-gradient(135deg, #4bb8ee, var(--brand)); box-shadow: 0 8px 22px color-mix(in srgb, var(--water) 45%, transparent); }
 
 /* feature tiles with a light that follows the pointer */
-.lp-bento { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.lp-bento { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 16px; }
 .lp-tile { --hue: var(--water); position: relative; overflow: hidden; padding: 24px; border-radius: 24px; border: 1px solid var(--line);
   background: linear-gradient(145deg, color-mix(in srgb, var(--hue) 9%, var(--card)), var(--card) 70%); transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s; }
-.lp-tile.wide { grid-column: span 2; }
 .lp-tile::before { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 0.3s; pointer-events: none;
   background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--hue) 30%, transparent), transparent 62%); }
 .lp-tile:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--hue) 60%, var(--line)); box-shadow: 0 16px 38px color-mix(in srgb, var(--hue) 22%, transparent); }
@@ -165,7 +164,6 @@
 }
 @media (max-width: 560px) {
   .lp-bento { grid-template-columns: 1fr; }
-  .lp-tile.wide { grid-column: auto; }
   .lp-brand span:last-child { font-size: 0.95rem; }
   .lp-dash { display: none; }
   .lp-ring, .lp-motor { width: 92px; height: 92px; }
@@ -255,18 +253,6 @@
 .hv-toast { margin-top: 12px; padding: 8px 10px; border-radius: 12px; display: flex; gap: 6px; align-items: center; font-size: 0.74rem; font-weight: 650;
   color: var(--text); background: color-mix(in srgb, var(--water) 14%, transparent); }
 
-/* an example day */
-.lp-day-title { margin: 46px 0 16px; display: flex; align-items: baseline; gap: 10px; font-size: 1.5rem !important; }
-.lp-day-title small { font-size: 0.82rem; font-weight: 600; color: var(--muted); }
-.lp-day { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-.lp-day-card { --tone: var(--water); position: relative; padding: 22px; border-radius: 22px; border: 1px solid var(--line);
-  background: linear-gradient(160deg, color-mix(in srgb, var(--tone) 11%, var(--card)), var(--card) 65%); transition: transform 0.25s, box-shadow 0.25s; }
-.lp-day-card:hover { transform: translateY(-4px); box-shadow: 0 16px 36px color-mix(in srgb, var(--tone) 22%, transparent); }
-.lp-day-time { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 1.55rem; letter-spacing: -0.02em; color: var(--tone); }
-.lp-day-icon { position: absolute; top: 18px; right: 18px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; color: var(--tone); background: color-mix(in srgb, var(--tone) 16%, transparent); }
-.lp-day-card h4 { margin: 12px 0 4px; font-size: 1.02rem; }
-.lp-day-card p { font-size: 0.9rem; }
-
 /* who it is for */
 .lp-who { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
 .lp-who-card { padding: 26px; border-radius: 24px; border: 1px solid var(--line); background: var(--card); box-shadow: var(--shadow); transition: transform 0.25s, box-shadow 0.25s; }
@@ -284,9 +270,6 @@
 .lp-faq-item[open] summary::after { transform: rotate(45deg); }
 .lp-faq-item p { padding: 0 22px 20px; }
 
-@media (max-width: 1000px) {
-  .lp-day { grid-template-columns: repeat(2, 1fr); }
-}
 @media (max-width: 860px) {
   .hw-panel { grid-template-columns: 1fr; padding: 22px; }
   .hv { min-height: 200px; }
@@ -297,7 +280,6 @@
   .hw-name small { display: none; }
 }
 @media (max-width: 560px) {
-  .lp-day { grid-template-columns: 1fr; }
   .hv-link { width: 96px; }
 }
 
@@ -321,13 +303,12 @@
 
 /* ---------- feature cards with a small picture each ---------- */
 .lp-tile-x { display: flex; flex-direction: column; justify-content: space-between; gap: 20px; }
-.lp-tile-x.wide { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 26px; align-items: center; }
 .lp-tile-top { display: flex; align-items: center; gap: 12px; }
 .lp-tile-x .lp-tile-icon { width: 44px; height: 44px; border-radius: 14px; }
 .lp-tile-tag { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--hue); }
 .lp-tile-x h3 { font-size: 1.24rem; margin: 14px 0 6px; }
-.fv { min-height: 112px; display: flex; align-items: center; justify-content: center; }
-.fv-twin { width: 100%; height: auto; max-height: 200px; }
+.fv { height: 150px; display: flex; align-items: center; justify-content: center; }
+.fv-twin { width: auto; max-width: 100%; height: 100%; }
 .tw-ground { fill: color-mix(in srgb, #8b6b4a 55%, var(--card)); }
 .tw-ug { fill: color-mix(in srgb, var(--muted) 30%, var(--card)); stroke: var(--muted); stroke-width: 1; }
 .tw-ug-water { fill: var(--water); opacity: 0.85; transform-box: fill-box; transform-origin: bottom; animation: tw-ug 6s ease-in-out infinite alternate; }
@@ -414,7 +395,6 @@
 .wa-pipe { stroke: var(--water-deep); stroke-width: 3; fill: none; stroke-dasharray: 6 8; animation: tw-flow 1s linear infinite; }
 
 @media (max-width: 760px) {
-  .lp-tile-x.wide { grid-template-columns: 1fr; }
   .lp-stat { padding: 16px 18px 16px 22px; gap: 14px; }
   .lp-stat-icon { width: 50px; height: 50px; }
 }
@@ -429,6 +409,8 @@
   color: var(--muted); border: 1px dashed color-mix(in srgb, var(--muted) 55%, transparent); cursor: help; }
 .in-map { position: relative; flex: 1 1 auto; min-height: 0; }
 .in-map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.in-canvas { position: absolute; inset: 0; }
+.in-canvas canvas { display: block; }
 .in-land { fill: color-mix(in srgb, var(--water) 12%, var(--card)); }
 .in-edge { fill: none; stroke: color-mix(in srgb, var(--water) 60%, var(--text)); stroke-width: 0.8; stroke-linejoin: round; opacity: 0.7; }
 .in-texture { fill-opacity: 0.5; }
@@ -451,9 +433,9 @@
 .in-row { --tone: var(--water); min-width: 0; padding-left: 10px; border-left: 2px solid color-mix(in srgb, var(--tone) 55%, transparent); }
 .in-row dt { display: flex; align-items: center; gap: 5px; height: 1.1rem; font-size: 0.7rem; font-weight: 500; color: var(--muted); white-space: nowrap; }
 .in-row dt svg { flex: none; color: var(--tone); }
-.in-row dd { margin: 3px 0 0; height: 1.8rem; display: flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+.in-row dd { margin: 3px 0 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0; white-space: nowrap; }
 .in-row strong { display: inline-block; font-size: 1.3rem; line-height: 1.6rem; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--text); }
-.in-row small { font-size: 0.68rem; font-weight: 500; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.in-row small { display: block; max-width: 100%; font-size: 0.7rem; line-height: 1rem; font-weight: 500; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
 
 @media (max-width: 860px) {
   .lp-impact { height: auto; }
@@ -464,7 +446,13 @@
   .in-stats { gap: 6px; }
   .in-row { padding-left: 7px; }
   .in-row strong { font-size: 1.05rem; }
-  .in-row dd { flex-direction: column; align-items: flex-start; gap: 0; height: 2.9rem; }
-  .in-row small { font-size: 0.62rem; overflow: visible; }
+  .in-row small { font-size: 0.64rem; }
   .in-row dt { font-size: 0.64rem; }
 }
+
+/* dark theme: the flat fallback map gets brighter land, edges and tints so it reads against the dark card */
+:root[data-theme="dark"] .in-land { fill: color-mix(in srgb, var(--water) 55%, var(--card)); }
+:root[data-theme="dark"] .in-edge { stroke: #62deff; opacity: 0.9; }
+:root[data-theme="dark"] .in-saffron { fill: #ffa94d; opacity: 0.5; }
+:root[data-theme="dark"] .in-green { fill: #22b455; opacity: 0.4; }
+:root[data-theme="dark"] #in-dots circle { fill: #62deff; opacity: 0.35; }
