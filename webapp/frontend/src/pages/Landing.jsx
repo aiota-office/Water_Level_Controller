@@ -1,4 +1,4 @@
-// The front page: the live 3D digital twin, how JALOTA works, features, FAQ and the four logins.
+// The front page: the live 3D digital twin and India map, the four logins, how JALOTA works, features, who it is for and the FAQ.
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth.jsx";
@@ -357,6 +357,60 @@ const FAQ = [
   ["Does it work on my phone?", "Yes. Open JALOTA in your phone's browser and add it to the home screen. It then opens full-screen like any other app."],
 ];
 
+// One of the six feature cards: short until it is tapped, then it opens to show the text and its little picture.
+// (The open state is an attribute, not a class: the scroll-reveal adds its own class to this element and React must not wipe it.)
+function FeatureCard({ f, i }) {
+  const [open, setOpen] = useState(false);
+  const toggle = () => setOpen((o) => !o);
+  return (
+    <article className="lp-tile lp-tile-x reveal" style={{ "--hue": f.hue, "--i": i }} data-open={open ? "" : undefined} onMouseMove={glow} onClick={toggle}>
+      <h3 className="lp-tile-h">
+        <button type="button" className="lp-tile-head" aria-expanded={open} aria-controls={`feat-${f.id}`} onClick={(e) => { e.stopPropagation(); toggle(); }}>
+          <span className="lp-tile-icon"><Icon name={f.icon} size={22} /></span>
+          <span className="lp-tile-titles"><span className="lp-tile-tag">{f.tag}</span><span className="lp-tile-title">{f.title}</span></span>
+          <span className="lp-tile-plus" aria-hidden="true" />
+        </button>
+      </h3>
+      <div className="lp-tile-more" id={`feat-${f.id}`}>
+        <div className="lp-tile-more-in">
+          <p>{f.text}</p>
+          <FeatureVisual id={f.id} />
+        </div>
+      </div>
+    </article>
+  );
+}
+
+// The three-line menu in the top bar: the parts of the page, and the main Log in button
+function LandingMenu({ user }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef(null), btn = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const away = (e) => { if (!box.current?.contains(e.target)) setOpen(false); };
+    const key = (e) => { if (e.key === "Escape") { setOpen(false); btn.current?.focus(); } };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", key); };
+  }, [open]);
+  const close = () => setOpen(false);
+  return (
+    <div className="lp-menu" ref={box} data-open={open ? "" : undefined}>
+      <button type="button" ref={btn} className="theme-btn lp-burger" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="lp-menu-panel" onClick={() => setOpen((o) => !o)}>
+        <span /><span /><span />
+      </button>
+      <nav id="lp-menu-panel" className="lp-menu-panel" aria-label="Page sections">
+        <a href="#how" onClick={close}>How it works</a>
+        <a href="#features" onClick={close}>Features</a>
+        <a href="#faq" onClick={close}>FAQ</a>
+        {user
+          ? <Link className="btn lp-menu-main" to={`/${user.role}`} onClick={close}>Go to my dashboard</Link>
+          : <a className="btn lp-menu-main" href="#login" onClick={close}>Log in</a>}
+      </nav>
+    </div>
+  );
+}
+
 export default function Landing() {
   const { user } = useAuth();
   const demo = useDemo();
@@ -374,16 +428,11 @@ export default function Landing() {
 
       <header className="lp-nav">
         <a className="lp-brand" href="#top" aria-label="JALOTA home"><Brand /></a>
-        <nav className="lp-links" aria-label="Page sections">
-          <a href="#how">How it works</a>
-          <a href="#features">Features</a>
-          <a href="#faq">FAQ</a>
-          <a href="#login">Log in</a>
-        </nav>
         <div className="lp-nav-right">
           <InstallButton />
           {user && <Link className="btn ghost lp-dash" to={`/${user.role}`}>Go to my {ROLES[user.role].short} dashboard</Link>}
           <ThemeToggle />
+          <LandingMenu user={user} />
         </div>
       </header>
 
@@ -404,6 +453,21 @@ export default function Landing() {
         </div>
       </section>
 
+      <section id="login" className="lp-section">
+        <h2 className="reveal">Choose your login</h2>
+        <p className="lp-sub reveal">Each login opens only its own pages.</p>
+        <div className="lp-roles" aria-label="Choose your login">
+          {ROLE_ORDER.map((role, i) => (
+            <Link key={role} to={`/${role}/login`} className="lp-role reveal" style={{ "--role": ROLES[role].color, "--i": i }} onMouseMove={glow}>
+              <span className="lp-role-icon"><Icon name={ROLE_ICON[role]} size={26} /></span>
+              <span className="lp-role-title">{ROLES[role].label}</span>
+              <span className="lp-role-text">{ROLES[role].tagline}</span>
+              <span className="lp-role-go">Log in <Icon name="next" size={14} /></span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
       <div className="lp-ticker" aria-hidden="true">
         <div className="lp-ticker-track">
           {[...TICKER, ...TICKER].map((t, i) => <span key={i}><i />{t}</span>)}
@@ -421,16 +485,7 @@ export default function Landing() {
         <h2 className="reveal">Built for reliable water</h2>
         <p className="lp-sub reveal">Everything a pump needs to stay safe, and everything you need to trust it.</p>
         <div className="lp-bento">
-          {FEATURES.map((f, i) => (
-            <article key={f.id} className="lp-tile lp-tile-x reveal" style={{ "--hue": f.hue, "--i": i }} onMouseMove={glow}>
-              <div className="lp-tile-copy">
-                <div className="lp-tile-top"><span className="lp-tile-icon"><Icon name={f.icon} size={22} /></span><span className="lp-tile-tag">{f.tag}</span></div>
-                <h3>{f.title}</h3>
-                <p>{f.text}</p>
-              </div>
-              <FeatureVisual id={f.id} />
-            </article>
-          ))}
+          {FEATURES.map((f, i) => <FeatureCard key={f.id} f={f} i={i} />)}
         </div>
       </section>
 
@@ -459,21 +514,6 @@ export default function Landing() {
               <summary>{q}</summary>
               <p>{a}</p>
             </details>
-          ))}
-        </div>
-      </section>
-
-      <section id="login" className="lp-section">
-        <h2 className="reveal">Choose your login</h2>
-        <p className="lp-sub reveal">Each login opens only its own pages.</p>
-        <div className="lp-roles" aria-label="Choose your login">
-          {ROLE_ORDER.map((role, i) => (
-            <Link key={role} to={`/${role}/login`} className="lp-role reveal" style={{ "--role": ROLES[role].color, "--i": i }} onMouseMove={glow}>
-              <span className="lp-role-icon"><Icon name={ROLE_ICON[role]} size={26} /></span>
-              <span className="lp-role-title">{ROLES[role].label}</span>
-              <span className="lp-role-text">{ROLES[role].tagline}</span>
-              <span className="lp-role-go">Log in <Icon name="next" size={14} /></span>
-            </Link>
           ))}
         </div>
       </section>
