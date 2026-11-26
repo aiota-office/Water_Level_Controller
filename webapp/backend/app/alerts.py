@@ -294,10 +294,10 @@ def deliver(email: str, phone: str, title: str, body: str, name: str = "") -> di
     out: dict[str, str] = {}
     for ch in channels():
         if ch == "email":
-            out[ch] = _send_email(email, f"Water Level Controller: {title}",
+            out[ch] = _send_email(email, f"JALOTA: {title}",
                                   f"Hello {name or ''},\n\n{body}\n\nOpen the app: {config.APP_URL}\n")
         elif ch == "sms":
-            out[ch] = _send_sms(phone, f"Water Level Controller: {title}. {body}")
+            out[ch] = _send_sms(phone, f"JALOTA: {title}. {body}")
         else:
             out[ch] = _send_whatsapp(phone, f"*{title}*\n{body}")
     return out

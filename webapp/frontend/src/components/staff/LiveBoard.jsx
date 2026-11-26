@@ -63,7 +63,7 @@ export function bestServerUrl(urls, boardIp) {
   return (net && urls.find((u) => u.includes(`//${net}.`))) || urls[0];
 }
 
-const FIREWALL_CMD = 'New-NetFirewallRule -DisplayName "Water Level Controller (port 8000)" -Direction Inbound -Protocol TCP -LocalPort 8000 -Profile Private -Action Allow';
+const FIREWALL_CMD = 'New-NetFirewallRule -DisplayName "JALOTA (port 8000)" -Direction Inbound -Protocol TCP -LocalPort 8000 -Profile Private -Action Allow';
 
 function httpProblem(code, url) {
   if (code === 401) return { text: "This web app rejected the controller's key.", fix: "Press “Write link” to give it a new key." };

@@ -1,4 +1,4 @@
-# Water Level Controller: Web App v0.1 (local PC)
+# JALOTA: Web App (local PC)
 
 React (frontend) + FastAPI (backend) + PostgreSQL (database). Everything runs on your PC.
 
@@ -297,6 +297,23 @@ The web app and the phone app are the same program: the phone app is the web app
 3. Nothing else: the dev and LAN servers follow the file by themselves, and every open app notices within 10 minutes (or when it is brought to the front).
 
 Every build counts as an update, even if you forget to change the version number (the card then says "a newer build is ready"). The notes only decide what the card shows.
+
+## 12. Look and brand (JALOTA)
+
+| What | Where |
+|---|---|
+| Logo files (full logo, droplet, lettering; each with a light-theme and a dark-theme version) | `frontend/public/brand/` (used through `src/components/Brand.jsx`) |
+| Phone home-screen icons and the browser tab icon | `frontend/public/icons/` and `frontend/public/favicon.png` |
+| App name, colours, install settings | `frontend/public/manifest.webmanifest` and `frontend/index.html` |
+| The 3D digital twin (apartment block, roof tank, underground tank, pump set, pipes, control panel) | `frontend/src/components/three/SiteScene.jsx` and the parts in `frontend/src/components/three/site/` |
+| Where each part stands (building size, tank positions, pipe routes) | `frontend/src/components/three/site/layout.js` |
+| The animated India map on the home page (outline, city list, order the cities light up) | `frontend/src/lib/indiaMap.js` (outline follows the Government of India's boundary) and `frontend/src/components/IndiaImpact.jsx` |
+| The three headline numbers on the home page (installations, water saved, energy saved) | `frontend/src/siteStats.js`: type the real figures there and set `sample` to `false` to remove the "Sample figures" tag |
+| Home page text (how it works, an example day, features, FAQ) | `frontend/src/pages/Landing.jsx` (styles in `src/styles-landing.css`) |
+
+The same 3D twin is used on the home page, the owner's dashboard and the technician's user page. It takes the two tank levels (in percent), the motor state and the low / full / minimum thresholds. A level of -1 means "sensor error" and shows a red sensor light. Everything is drawn in code, so nothing is downloaded when the page opens. On small phones the shadows are switched off to keep it smooth.
+
+To change the logo, replace the files in `frontend/public/brand/` and `frontend/public/icons/` (keep the names), add a line to `frontend/release-notes.json`, and rebuild.
 
 ## If something fails
 

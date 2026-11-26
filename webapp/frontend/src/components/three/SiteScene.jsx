@@ -1,9 +1,10 @@
-// The owner's site in 3D: ground tank -> motor -> pipe -> overhead tank on its stand.
+// The owner's site in 3D (digital twin): an apartment block with a roof tank, an underground tank, the pump set and the pipework,
+// all driven by the live levels and the motor state. Used on the landing page, the owner's dashboard and the technician's user page.
 import { Component, useEffect, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
-import { Floor, Motor, Pipe, SceneSky, SensorNode, Stand, Tank } from "./parts.jsx";
+import RealisticSite from "./site/RealisticSite.jsx";
 
 export function webglAvailable() {
   try {
@@ -56,9 +57,9 @@ function LetPageScroll() {
 }
 
 // Keep the whole site in view on any shape of screen: step the camera back when the view is narrow
-const TARGET_ARR = [0, 0.3, 0];
+const TARGET_ARR = [-0.7, 3.3, 0];
 const TARGET = new THREE.Vector3(...TARGET_ARR);
-function FitCamera({ halfWidth = 4, halfHeight = 3.1 }) {
+function FitCamera({ halfWidth = 8.4, halfHeight = 6.6 }) {
   const { camera, size } = useThree();
   useEffect(() => {
     const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -71,40 +72,25 @@ function FitCamera({ halfWidth = 4, halfHeight = 3.1 }) {
   return null;
 }
 
-const Y = -1.5; // whole site sits a little below the orbit centre
-
 export default function SiteScene({ overhead, ground, motorOn, low, high, gmin, height = 380 }) {
-  const OH = { x: 2.3, base: 2.1, h: 1.5 };
-  const G = { x: -2.4, h: 1.3 };
   const els = useRef([]);
+  // soft shadows only where there is room for them (not on small phones)
+  const big = typeof window !== "undefined" && window.innerWidth >= 760;
   const labels = [
-    { pos: [OH.x, Y + OH.base + OH.h + 0.75, 0], title: "Overhead tank", value: pct(overhead) },
-    { pos: [G.x, Y + G.h + 0.75, 0], title: "Ground tank", value: pct(ground) },
-    { pos: [0, Y + 1.15, 0.7], title: "Motor", value: motorOn ? "ON" : "OFF", tone: motorOn ? "on" : "off" },
+    { pos: [4.75, 8.15, -0.8], title: "Overhead tank", value: pct(overhead) },
+    { pos: [-7.1, 1.7, 1.0], title: "Ground tank", value: pct(ground) },
+    { pos: [-1.0, 2.15, 0.7], title: "Motor", value: motorOn ? "ON" : "OFF", tone: motorOn ? "on" : "off" },
   ];
   return (
-    <div className="scene" style={{ height: `min(${height}px, 85vw)` }}>
-      <Canvas camera={{ position: [0.4, 2.7, 8.6], fov: 40 }} dpr={[1, 2]}>
+    <div className="scene scene-site" style={{ height: `min(${height}px, 85vw)` }}>
+      <div className="scene-loading" aria-hidden="true"><span className="scene-spin" />Loading 3D view…</div>
+      <Canvas camera={{ position: [3.2, 6.0, 17], fov: 34, near: 0.5, far: 400 }} dpr={[1, big ? 1.75 : 1.4]} shadows={big ? "soft" : false}
+        onCreated={({ gl }) => { gl.toneMappingExposure = 1.05; }}>
         <FitCamera />
-        <SceneSky />
-        <hemisphereLight args={["#cfe8ff", "#1b2b38", 0.7]} />
-        <directionalLight position={[4, 8, 5]} intensity={1.4} />
-        <ambientLight intensity={0.25} />
         <LabelTracker points={labels.map((l) => l.pos)} els={els} />
-        <group position-y={Y}>
-          <Floor />
-          <Tank position={[G.x, 0, 0]} radius={0.85} height={G.h} level={ground} low={gmin} />
-          <SensorNode position={[G.x, G.h + 0.08, 0]} />
-          <Motor position={[0, 0, 0.7]} on={motorOn} />
-          <Stand position={[OH.x, 0, 0]} height={OH.base} />
-          <Tank position={[OH.x, OH.base + 0.04, 0]} radius={0.75} height={OH.h} level={overhead} low={low} high={high} />
-          <SensorNode position={[OH.x, OH.base + OH.h + 0.12, 0]} />
-          {/* suction: ground tank -> pump inlet */}
-          <Pipe flowing={motorOn} points={[[G.x + 0.5, 0.25, 0.3], [G.x + 1.2, 0.2, 0.7], [-0.4, 0.36, 0.7], [0.66, 0.36, 0.7]]} />
-          {/* delivery: pump outlet -> up -> into the overhead tank */}
-          <Pipe flowing={motorOn} points={[[0.38, 0.72, 0.7], [0.4, 1.2, 0.7], [1.2, OH.base + OH.h + 0.35, 0.6], [OH.x - 0.3, OH.base + OH.h + 0.35, 0.2], [OH.x - 0.3, OH.base + OH.h - 0.1, 0.1]]} />
-        </group>
-        <OrbitControls target={TARGET_ARR} enablePan={false} enableZoom={false} minPolarAngle={0.5} maxPolarAngle={1.45} />
+        <RealisticSite overhead={overhead} ground={ground} motorOn={motorOn} low={low} high={high} gmin={gmin} shadows={big} />
+        <OrbitControls target={TARGET_ARR} enablePan={false} enableZoom={false} enableDamping
+          minPolarAngle={1.2} maxPolarAngle={1.6} minAzimuthAngle={-0.5} maxAzimuthAngle={0.8} />
         <LetPageScroll />
       </Canvas>
       {labels.map((l, i) => (

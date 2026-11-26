@@ -17,11 +17,14 @@ function appVersion() {
   const version = JSON.parse(readNotes())[0].version;
   const builtAt = new Date().toISOString();
   const started = Date.now().toString(36);
-  // The notes' own hash is in the ID, so editing release-notes.json while the dev server runs also counts as an update
-  const buildId = () => `${version}.${started}.${crypto.createHash("sha1").update(readNotes()).digest("hex").slice(0, 8)}`;
+  // Fixed once, when the build (or the dev server) starts. The app has this ID compiled in and /version.json repeats it,
+  // so the two always agree until a new build or a restart. (Computing it again on every request made a dev server
+  // report "update available" forever after release-notes.json was edited, and reloading could never fix that.)
+  const BUILD = `${version}.${started}.${crypto.createHash("sha1").update(readNotes()).digest("hex").slice(0, 8)}`;
+  const buildId = () => BUILD;
   const versionFile = () => {
-    const releases = JSON.parse(readNotes());     // read each time, so the dev server follows edits to release-notes.json
-    return JSON.stringify({ version: releases[0].version, build: buildId(), builtAt, releases: releases.slice(0, 10) });
+    const releases = JSON.parse(readNotes());     // the notes are read each time, so a dev server shows edits to them
+    return JSON.stringify({ version, build: buildId(), builtAt, releases: releases.slice(0, 10) });
   };
   return {
     name: "app-version",

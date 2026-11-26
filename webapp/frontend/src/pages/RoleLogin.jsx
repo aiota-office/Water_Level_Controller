@@ -1,5 +1,6 @@
 // One login page per role (owner, technician, supporter, developer): a coloured side panel that shows what the
 // role can do, and the sign-in form.
+import Brand from "../components/Brand.jsx";
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth.jsx";
@@ -76,7 +77,7 @@ export default function RoleLogin({ role }) {
 
         <form className="lg-form" onSubmit={submit}>
           <div className="lg-form-top">
-            <div className="brand big"><span className="drop" aria-hidden="true" />Water Level Controller</div>
+            <Brand size="lg" />
             <ThemeToggle />
           </div>
           <div className="role-chip">{r.label} login</div>

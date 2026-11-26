@@ -79,7 +79,7 @@ def send_email_code(body: EmailCodeIn, _user: User = Depends(require_roles("tech
     code = f"{secrets.randbelow(1_000_000):06d}"
     sent = alerts._send_email(
         body.email, f"Your verification code: {code}",
-        f"Hello,\n\nYour Water Level Controller verification code is {code}.\n"
+        f"Hello,\n\nYour JALOTA verification code is {code}.\n"
         f"It works for {config.EMAIL_CODE_MINUTES} minutes. Give it to your technician to finish creating your account.\n"
         "If nobody asked you for it, ignore this email.\n")
     if sent != "sent":

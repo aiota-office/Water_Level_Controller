@@ -1,4 +1,5 @@
 // Profile page: which version of the app this is, whether a newer one is ready, and a button to load it.
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../auth.jsx";
 import { notesFor, releaseOf, releasesSince } from "../lib/releases.js";
 import { useAppUpdate } from "../update.js";
@@ -8,6 +9,16 @@ import Icon from "./Icon.jsx";
 export default function UpdateCard() {
   const { user } = useAuth();
   const { current, latest, available, checking, failed, checkedAt, check, apply } = useAppUpdate();
+  const [busy, setBusy] = useState(false);         // "Update now" was pressed and the page is about to reload
+  const [stuck, setStuck] = useState(false);       // ... and it did not (the page is still here after a few seconds)
+  const timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  function update() {
+    setBusy(true); setStuck(false);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => { setBusy(false); setStuck(true); }, 9000);
+    apply();
+  }
 
   // What changed: the releases after this one when an update is ready, otherwise the notes of this version.
   const releases = latest?.releases || [];
@@ -33,9 +44,10 @@ export default function UpdateCard() {
             ? <>A newer build of version {latest.version} is ready, with small fixes and improvements.</>
             : <>Version <strong>{latest.version}</strong> is ready.</>}</p>
           <div className="row wrap">
-            <button type="button" onClick={apply}><Icon name="install" size={16} /> Update now</button>
+            <button type="button" onClick={update} disabled={busy}><Icon name="install" size={16} /> {busy ? "Updating…" : "Update now"}</button>
             <span className="muted small">The app reloads, so finish what you are doing first.</span>
           </div>
+          {stuck && <p className="warn small">The new version did not load. Close this page or app completely and open it again, or press Ctrl+F5.</p>}
         </>
       ) : (
         <p className="ok-text">{failed && !latest

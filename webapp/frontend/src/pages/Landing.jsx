@@ -1,12 +1,15 @@
-// The front page: a live 3D demo, how the system works, what it does, and the four logins.
+// The front page: the live 3D digital twin, how JALOTA works, a day in its life, features, FAQ and the four logins.
 import { useEffect, useRef, useState } from "react";
-import { InstallButton } from "../components/InstallApp.jsx";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth.jsx";
+import Brand, { BrandStack } from "../components/Brand.jsx";
 import Icon from "../components/Icon.jsx";
+import IndiaImpact from "../components/IndiaImpact.jsx";
+import { InstallButton } from "../components/InstallApp.jsx";
 import ThemeToggle from "../components/ThemeToggle.jsx";
 import SiteScene, { Safe3D } from "../components/three/SiteScene.jsx";
 import { ROLE_ORDER, ROLES } from "../roles.js";
+import { SITE_STATS } from "../siteStats.js";
 
 const ROLE_ICON = { owner: "home", technician: "plus", supporter: "inbox", developer: "chip" };
 
@@ -69,22 +72,297 @@ function Ring({ value, label, color }) {
   );
 }
 
-const TICKER = ["Live 3D tanks", "LoRa radio sensors", "Automatic motor control", "Dry-run protection", "Overflow stop", "Email alerts",
+const stat = (id) => SITE_STATS.items.find((s) => s.id === id);
+
+const TICKER = ["Live 3D digital twin", "LoRa radio sensors", "Automatic pump control", "Dry-run protection", "Overflow stop", "Email alerts",
   "Schedules", "Updates over Wi-Fi", "Works without the internet", "Owner · Technician · Supporter · Developer"];
 
-const STEPS = [
-  { icon: "antenna", title: "A sensor watches the tank", text: "An ultrasonic sensor on the tank lid measures the water level and sends it by LoRa radio. No cable between the tank and the controller." },
-  { icon: "chip", title: "The controller decides", text: "It switches the motor ON when the overhead tank runs low and OFF when it's full, and protects the pump if the ground tank is almost empty." },
-  { icon: "bolt", title: "You stay in the loop", text: "Watch the levels live, turn the motor ON or OFF from your phone, set schedules, and get an email if something needs attention." },
+// ---------- how it works: five stages, from the tank lid to your phone ----------
+const FLOW = [
+  { icon: "gauge", name: "Sense", title: "A sensor watches every tank",
+    text: "A sensor on each tank lid keeps watch over the water and turns what it sees into a level you can read at a glance: a simple percentage, updated all day.",
+    points: ["One sensor per tank, ground and overhead", "A fresh reading every few seconds", "Non-contact: nothing sits in the water"] },
+  { icon: "antenna", name: "Send", title: "The level travels by radio",
+    text: "Each sensor sends its reading over LoRa, a long-range, low-power radio, straight to the controller. There is no cable between the tank and the pump room.",
+    points: ["No Wi-Fi needed at the tank", "Level and signal quality in every message", "Keeps working when the internet is down"] },
+  { icon: "chip", name: "Decide", title: "The controller makes the call",
+    text: "It compares both tanks with the low and full levels you set, and switches the motor on its own. All of this happens on the controller, not in the cloud.",
+    points: ["Starts when the overhead tank runs low, stops when it is full", "Will not run on an empty ground tank, and stops a pump that runs dry", "Carries on if Wi-Fi or the web app is offline"] },
+  { icon: "bolt", name: "Pump", title: "Your pump starts and stops",
+    text: "A relay switches a small motor directly, or the coil of a contactor or starter for a bigger one. Schedules and manual control use the same path.",
+    points: ["Direct, contactor or starter wiring", "ON, OFF or Auto from the app", "Schedules run at the times you choose"] },
+  { icon: "mobile", name: "Watch", title: "You see everything, anywhere",
+    text: "Over Wi-Fi the controller reports to the JALOTA web app: live levels, a 3D digital twin of your site, alerts, and remote control from your phone.",
+    points: ["Install it on your home screen like an app", "Alerts by email (and SMS where set up)", "Controller software updates over Wi-Fi"] },
 ];
 
+// A small picture for each stage, driven by the same live demo as the hero
+function FlowVisual({ step, demo }) {
+  if (step === 0) {
+    return (
+      <div className="hv hv-sense" aria-hidden="true">
+        <span className="hv-puck" /><span className="hv-beam" />
+        <div className="hv-tank"><i style={{ height: `${demo.overhead}%` }} /></div>
+        <b>{Math.round(demo.overhead)}%</b>
+      </div>
+    );
+  }
+  if (step === 1) {
+    return (
+      <div className="hv hv-send" aria-hidden="true">
+        <span className="hv-node"><Icon name="gauge" size={26} /></span>
+        <span className="hv-link"><i /><i /><i /><u /></span>
+        <span className="hv-node"><Icon name="chip" size={26} /></span>
+      </div>
+    );
+  }
+  if (step === 2) {
+    return (
+      <div className="hv hv-decide" aria-hidden="true">
+        <div className="hv-scale">
+          <i style={{ width: `${demo.overhead}%` }} />
+          <span className="m low" style={{ left: "30%" }}>Start</span>
+          <span className="m high" style={{ left: "95%" }}>Full</span>
+        </div>
+        <div className={`hv-chip ${demo.motorOn ? "on" : ""}`}>{demo.motorOn ? "Tank low or filling: motor ON" : "Tank full enough: motor OFF"}</div>
+      </div>
+    );
+  }
+  if (step === 3) {
+    return (
+      <div className="hv hv-pump" aria-hidden="true">
+        <span className={`hv-fan ${demo.motorOn ? "on" : ""}`} />
+        <div className="hv-modes"><span>Direct</span><span>Contactor</span><span>Starter</span></div>
+      </div>
+    );
+  }
+  return (
+    <div className="hv hv-watch" aria-hidden="true">
+      <div className="hv-phone">
+        <span className="hv-notch" />
+        <div className="hv-phone-rings"><Ring value={demo.overhead} label="Overhead" color="var(--water)" /><Ring value={demo.ground} label="Ground" color="#17a2b8" /></div>
+        <div className="hv-toast"><Icon name="mail" size={14} /> {demo.motorOn ? "Motor started: tank low" : "Tank full: motor stopped"}</div>
+      </div>
+    </div>
+  );
+}
+
+function HowItWorks({ demo }) {
+  const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const box = useRef(null);
+  const resume = useRef(0);
+
+  useEffect(() => {      // only run while the section is on screen
+    if (!box.current || !("IntersectionObserver" in window)) { setVisible(true); return undefined; }
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.25 });
+    io.observe(box.current);
+    return () => io.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!visible || paused) return undefined;
+    const id = setInterval(() => setActive((a) => (a + 1) % FLOW.length), 5200);
+    return () => clearInterval(id);
+  }, [visible, paused, active]);
+
+  function pick(i) {          // a click takes over for a while, then the tour carries on by itself
+    setActive(i); setPaused(true);
+    clearTimeout(resume.current);
+    resume.current = setTimeout(() => setPaused(false), 15000);
+  }
+  useEffect(() => () => clearTimeout(resume.current), []);
+
+  const s = FLOW[active];
+  return (
+    <div className="hw reveal" ref={box} onMouseEnter={() => setPaused(true)} onMouseLeave={() => { clearTimeout(resume.current); setPaused(false); }}>
+      <ol className="hw-track" style={{ "--p": active / (FLOW.length - 1) }}>
+        <li className="hw-line" aria-hidden="true"><i /></li>
+        {FLOW.map((f, i) => (
+          <li key={f.name}>
+            <button type="button" className={`hw-node ${i === active ? "active" : ""} ${i < active ? "done" : ""}`} onClick={() => pick(i)} aria-pressed={i === active}>
+              <span className="hw-dot"><Icon name={f.icon} size={24} /></span>
+              <span className="hw-name"><small>{i + 1}</small>{f.name}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <div className="hw-panel" key={active}>
+        <div className="hw-copy">
+          <h3>{s.title}</h3>
+          <p>{s.text}</p>
+          <ul>{s.points.map((p) => <li key={p}><Icon name="check" size={16} />{p}</li>)}</ul>
+        </div>
+        <FlowVisual step={active} demo={demo} />
+      </div>
+    </div>
+  );
+}
+
+// ---------- an example day ----------
+const DAY = [
+  { time: "05:40", icon: "drop", title: "Overhead tank drops to 30%", text: "The controller starts the motor by itself, before anyone is awake.", tone: "#2f9be0" },
+  { time: "06:15", icon: "check", title: "Tank reaches full", text: "The motor stops. The pump rests and nothing overflows.", tone: "#22a55b" },
+  { time: "11:05", icon: "alert", title: "Ground tank is getting low", text: "An alert reaches your inbox, so you can call for a refill in time.", tone: "#e08a1e" },
+  { time: "18:30", icon: "clock", title: "Evening schedule runs", text: "The top-up you scheduled runs, then hands control back to Auto.", tone: "#8a63e6" },
+];
+
+// ---------- feature cards: each one carries a small live picture ----------
 const FEATURES = [
-  { icon: "tank", title: "Live in 3D", text: "Your tanks, pipe and motor drawn as they are right now. Levels update every few seconds.", wide: true, hue: "#2f9be0" },
-  { icon: "wifi", title: "Works without the internet", text: "The controller runs the motor by itself. If Wi-Fi or the web app is down, your water keeps flowing.", hue: "#22a55b" },
-  { icon: "shield", title: "Safety built in", text: "Stops at full. Never runs a pump on an empty ground tank. Stops a pump that runs dry.", hue: "#e08a1e" },
-  { icon: "mail", title: "Alerts in your inbox", text: "Motor fault, tank almost empty, sensor gone quiet, controller offline: you hear about it first.", hue: "#e0527a" },
-  { icon: "clock", title: "Schedules", text: "Run the motor at the times you choose, and Turn ON, OFF or Auto whenever you like.", hue: "#8a63e6" },
-  { icon: "refresh", title: "Updates over Wi-Fi", text: "New controller software is installed remotely, and rolls back by itself if it doesn't work.", wide: true, hue: "#17a2b8" },
+  { id: "twin", icon: "tank", tag: "Digital twin", title: "See your site breathe",
+    text: "A live 3D twin of your tanks, pipes and pump. Owners watch the water move; technicians check an installation from the office instead of driving out.", wide: true, hue: "#2f9be0" },
+  { id: "auto", icon: "wifi", tag: "Works offline", title: "Smart enough to work alone",
+    text: "Router off? Internet gone? The controller keeps deciding on site, so your water never waits for a connection.", hue: "#22a55b" },
+  { id: "safe", icon: "shield", tag: "Protection", title: "A safety net that never sleeps",
+    text: "Stops at full. Will not start on an empty ground tank. Shuts down a pump that runs dry.", hue: "#e08a1e" },
+  { id: "alert", icon: "mail", tag: "Alerts", title: "Hear it before you see it",
+    text: "Motor fault, low tank, a quiet sensor or an offline controller: the alert reaches you first, not a neighbour's complaint.", hue: "#e0527a" },
+  { id: "clock", icon: "clock", tag: "Control", title: "Your pump, on your clock",
+    text: "Schedule the hours that suit you, or switch ON, OFF or Auto from your phone. Share view-only or full control with family.", hue: "#8a63e6" },
+  { id: "ota", icon: "refresh", tag: "Over the air", title: "Always the latest, never a gamble",
+    text: "New controller software installs over Wi-Fi, proves it works, and rolls back by itself if it does not. The app tells you when it has an update too.", wide: true, hue: "#17a2b8" },
+];
+
+function FeatureVisual({ id }) {
+  if (id === "twin") {
+    const wins = [];
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) wins.push(<rect key={`${r}${c}`} className="tw-win" style={{ "--d": `${(r * 3 + c) * 0.35}s` }} x={157 + c * 19} y={34 + r * 15} width="11" height="8" rx="1.5" />);
+    return (
+      <svg className="fv fv-twin" viewBox="0 0 260 124" aria-hidden="true">
+        <rect className="tw-ground" x="0" y="100" width="260" height="24" />
+        <rect className="tw-ug" x="12" y="102" width="70" height="20" rx="3" />
+        <rect className="tw-ug-water" x="14" y="108" width="66" height="12" rx="2" />
+        <path className="tw-pipe" d="M82 110 H116 V22 H168" />
+        <rect className="tw-pump" x="96" y="92" width="26" height="14" rx="4" />
+        <rect className="tw-bldg" x="150" y="28" width="68" height="72" rx="3" />
+        {wins}
+        <rect className="tw-tank" x="166" y="8" width="36" height="22" rx="5" />
+        <rect className="tw-tank-water" x="168" y="12" width="32" height="16" rx="3" />
+      </svg>
+    );
+  }
+  if (id === "auto") {
+    return (
+      <div className="fv fv-auto" aria-hidden="true">
+        <span className="fv-chip off"><Icon name="wifi" size={16} /> Internet off</span>
+        <span className="fv-arrow"><i /></span>
+        <span className="fv-chip on"><Icon name="bolt" size={16} /> Pump still running</span>
+      </div>
+    );
+  }
+  if (id === "safe") {
+    return (
+      <ul className="fv fv-safe" aria-hidden="true">
+        {["Tank full: motor stops", "Ground tank empty: no start", "Pump runs dry: shutdown"].map((t, i) => (
+          <li key={t} style={{ "--d": `${i * 1.6}s` }}><span><Icon name="check" size={14} /></span>{t}</li>
+        ))}
+      </ul>
+    );
+  }
+  if (id === "alert") {
+    return (
+      <div className="fv fv-toasts" aria-hidden="true">
+        {[["Tank low · 22%", "drop"], ["Motor fault", "alert"], ["Sensor quiet · 12 min", "antenna"]].map(([t, ic], i) => (
+          <span key={t} className="fv-toast" style={{ "--d": `${i * 2.2}s` }}><Icon name={ic} size={15} /> {t}</span>
+        ))}
+      </div>
+    );
+  }
+  if (id === "clock") {
+    return (
+      <div className="fv fv-clock" aria-hidden="true">
+        <div className="fv-day"><i style={{ left: "25%", width: "6%" }} /><i style={{ left: "50%", width: "5%" }} /><i style={{ left: "76%", width: "8%" }} /><b /></div>
+        <div className="fv-day-scale"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+        <div className="fv-seg"><span>ON</span><span>OFF</span><span className="on">AUTO</span></div>
+      </div>
+    );
+  }
+  return (
+    <div className="fv fv-ota" aria-hidden="true">
+      <div className="fv-ver"><span>0.3.12</span><Icon name="next" size={14} /><span>0.3.13</span></div>
+      <div className="fv-bar"><i /></div>
+      <div className="fv-steps"><span>Downloading</span><span>Checking</span><span>Running well</span></div>
+      <span className="fv-chip on"><Icon name="shield" size={14} /> Rollback ready</span>
+    </div>
+  );
+}
+
+// ---------- who it is for: a small scene and a handful of things you get ----------
+const WHO = [
+  { id: "apt", tag: "Apartments and societies", title: "One tank. Fifty flats. Zero overflow.",
+    text: "Keep the shared overhead tank full without anyone going up to the roof. The committee, the caretaker and the technician all look at the same live picture.",
+    chips: ["Shared tank, one view", "Overflow stop", "Technician access"] },
+  { id: "home", tag: "Independent homes", title: "No more climbing up to check the tank.",
+    text: "See both tanks from the sofa, let the pump follow its own timetable, and add family members who can watch or take control.",
+    chips: ["Both tanks at a glance", "Schedules", "Family access"] },
+  { id: "farm", tag: "Farms and campuses", title: "Tanks out of sight, never out of mind.",
+    text: "Radio sensors report from wherever the tank stands, so there is no cable to trench between the tank and the pump house.",
+    chips: ["Radio, no trenching", "Far-off tanks", "Alerts by email"] },
+];
+
+function WhoArt({ id }) {
+  const win = (x, y, k) => <rect key={k} className="wa-win" style={{ "--d": `${(k % 7) * 0.5}s` }} x={x} y={y} width="7" height="8" rx="1" />;
+  if (id === "apt") {
+    const w = [];
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) w.push(win(96 + c * 14, 52 + r * 17, r * 3 + c));
+    const w2 = [];
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) w2.push(win(160 + c * 13, 70 + r * 17, 20 + r * 4 + c));
+    return (
+      <svg viewBox="0 0 300 150" aria-hidden="true">
+        <rect className="wa-sky" width="300" height="150" />
+        <circle className="wa-sun" cx="248" cy="30" r="13" />
+        <rect className="wa-b1" x="88" y="44" width="56" height="94" rx="3" />
+        <rect className="wa-b2" x="152" y="62" width="62" height="76" rx="3" />
+        {w}{w2}
+        <rect className="wa-tank" x="104" y="26" width="24" height="18" rx="4" />
+        <path className="wa-drop" d="M116 6 q5 8 0 11 q-5 -3 0 -11z" />
+        <rect className="wa-ground" x="0" y="138" width="300" height="12" />
+      </svg>
+    );
+  }
+  if (id === "home") {
+    return (
+      <svg viewBox="0 0 300 150" aria-hidden="true">
+        <rect className="wa-sky" width="300" height="150" />
+        <circle className="wa-sun" cx="52" cy="32" r="13" />
+        <rect className="wa-b1" x="96" y="70" width="108" height="68" rx="3" />
+        <path className="wa-roof" d="M86 72 L150 34 L214 72z" />
+        <rect className="wa-tank" x="168" y="30" width="22" height="16" rx="4" />
+        <path className="wa-drop" d="M179 10 q5 8 0 11 q-5 -3 0 -11z" />
+        {win(114, 88, 1)}{win(134, 88, 2)}{win(172, 88, 3)}
+        <rect className="wa-door" x="146" y="106" width="16" height="32" rx="2" />
+        <circle className="wa-tree" cx="232" cy="112" r="20" />
+        <rect className="wa-trunk" x="229" y="124" width="6" height="14" />
+        <rect className="wa-ground" x="0" y="138" width="300" height="12" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 300 150" aria-hidden="true">
+      <rect className="wa-sky" width="300" height="150" />
+      <circle className="wa-sun" cx="246" cy="30" r="13" />
+      <path className="wa-hill" d="M0 112 Q70 74 150 104 T300 98 V150 H0z" />
+      {[0, 1, 2, 3].map((k) => <path key={k} className="wa-row" d={`M${20 + k * 38} 150 L${96 + k * 20} 108`} />)}
+      <g>
+        <rect className="wa-tank" x="190" y="58" width="34" height="28" rx="6" />
+        <path className="wa-leg" d="M194 86 L190 128 M220 86 L224 128 M207 86 V128" />
+        <path className="wa-drop" d="M207 38 q5 8 0 11 q-5 -3 0 -11z" />
+      </g>
+      <rect className="wa-b2" x="116" y="110" width="40" height="28" rx="3" />
+      <path className="wa-roof" d="M110 112 L136 94 L162 112z" />
+      <rect className="wa-ground" x="0" y="138" width="300" height="12" />
+      <path className="wa-pipe" d="M156 124 H207 V86" />
+    </svg>
+  );
+}
+
+const FAQ = [
+  ["What happens if the internet goes down?", "Nothing changes for your water. The controller runs the motor on its own from the levels it receives by radio. The app simply catches up when Wi-Fi returns."],
+  ["Do I need cables between the tank and the pump room?", "No. Each tank sensor talks to the controller over LoRa radio, so only the sensor's own power is needed at the tank."],
+  ["Can I switch the pump from my phone?", "Yes: ON, OFF or Auto, plus schedules. The owner can also add family members who can only look, or who can control the motor too."],
+  ["Who can see and change what?", "There are four logins. Owners see their own site. Technicians install and configure the sites they set up. Supporters help with the cases a technician cannot solve. Developers build and send firmware."],
+  ["How does it stay up to date?", "Controller software is installed over Wi-Fi and goes back to the previous version if the new one does not start. The app shows a red dot on Profile when a newer version is ready, with an Update now button."],
+  ["Does it work on my phone?", "Yes. Open JALOTA in your phone's browser and add it to the home screen. It then opens full-screen like any other app."],
 ];
 
 export default function Landing() {
@@ -103,10 +381,11 @@ export default function Landing() {
       </div>
 
       <header className="lp-nav">
-        <div className="lp-brand"><span className="lp-drop" aria-hidden="true" /><span>Water Level Controller</span></div>
+        <a className="lp-brand" href="#top" aria-label="JALOTA home"><Brand /></a>
         <nav className="lp-links" aria-label="Page sections">
           <a href="#how">How it works</a>
           <a href="#features">Features</a>
+          <a href="#faq">FAQ</a>
           <a href="#login">Log in</a>
         </nav>
         <div className="lp-nav-right">
@@ -116,32 +395,20 @@ export default function Landing() {
         </div>
       </header>
 
-      <section className="lp-hero">
+      <section className="lp-hero" id="top">
         <div className="lp-hero-text">
-          <span className="lp-pill"><i className="lp-live" /> Live demo below · moving on its own</span>
-          <h1>Your water, <span className="lp-grad">always in control.</span></h1>
-          <p className="lp-lead">Sensors on your tanks, a controller that runs the motor by itself, and one place for owners, technicians, supporters and developers. Never wake up to an empty tank again.</p>
-          <div className="lp-cta">
-            <a className="lp-btn primary" href="#login">Log in <Icon name="next" size={16} /></a>
-            <a className="lp-btn" href="#how">See how it works</a>
-          </div>
-          <div className="lp-rings">
-            <Ring value={demo.overhead} label="Overhead" color="var(--water)" />
-            <Ring value={demo.ground} label="Ground" color="#17a2b8" />
-            <div className={`lp-motor ${demo.motorOn ? "on" : ""}`}>
-              <span className="lp-motor-fan" aria-hidden="true" />
-              <strong>{demo.motorOn ? "ON" : "OFF"}</strong><span>Motor</span>
-            </div>
-          </div>
+          <h1 className="sr-only">JALOTA: smart water level control, spreading across India</h1>
+          <IndiaImpact installations={stat("installations")} water={stat("water")} energy={stat("energy")} sample={SITE_STATS.sample} />
         </div>
         <div className="lp-hero-scene">
           <div className="lp-frame">
             <Safe3D fallback={<div className="scene-fallback muted">3D preview needs WebGL.</div>}>
-              <SiteScene overhead={demo.overhead} ground={demo.ground} motorOn={demo.motorOn} low={30} high={95} gmin={20} height={380} />
+              <SiteScene overhead={demo.overhead} ground={demo.ground} motorOn={demo.motorOn} low={30} high={95} gmin={20} height={420} />
             </Safe3D>
           </div>
           <div className="lp-float f1"><Icon name="drop" size={16} /> {demo.motorOn ? "Tank filling" : "Tank full enough: motor resting"}</div>
           <div className="lp-float f2"><Icon name="shield" size={16} /> Pump protected</div>
+          <p className="lp-caption">A live digital twin of an apartment site. Drag to turn the view; levels and flow follow the real water.</p>
         </div>
       </section>
 
@@ -152,30 +419,65 @@ export default function Landing() {
       </div>
 
       <section id="how" className="lp-section">
-        <h2 className="reveal">How it works</h2>
-        <p className="lp-sub reveal">Three parts, working together all day.</p>
-        <div className="lp-steps">
-          {STEPS.map((s, i) => (
-            <article key={s.title} className="lp-step reveal" style={{ "--i": i }}>
-              <span className="lp-step-n">{i + 1}</span>
-              <span className="lp-step-icon"><Icon name={s.icon} size={26} /></span>
-              <h3>{s.title}</h3>
-              <p>{s.text}</p>
+        <h2 className="reveal">How JALOTA works</h2>
+        <p className="lp-sub reveal">From the tank lid to your phone in five steps. Tap a step, or let it play.</p>
+        <HowItWorks demo={demo} />
+
+        <h3 className="lp-day-title reveal">A day with JALOTA <small>an example</small></h3>
+        <div className="lp-day">
+          {DAY.map((d, i) => (
+            <article key={d.time} className="lp-day-card reveal" style={{ "--tone": d.tone, "--i": i }}>
+              <span className="lp-day-time">{d.time}</span>
+              <span className="lp-day-icon"><Icon name={d.icon} size={20} /></span>
+              <h4>{d.title}</h4>
+              <p>{d.text}</p>
             </article>
           ))}
         </div>
       </section>
 
       <section id="features" className="lp-section">
-        <h2 className="reveal">Everything you need</h2>
-        <p className="lp-sub reveal">Made for homes, apartments and farms.</p>
+        <h2 className="reveal">Built for reliable water</h2>
+        <p className="lp-sub reveal">Everything a pump needs to stay safe, and everything you need to trust it.</p>
         <div className="lp-bento">
           {FEATURES.map((f, i) => (
-            <article key={f.title} className={`lp-tile reveal ${f.wide ? "wide" : ""}`} style={{ "--hue": f.hue, "--i": i }} onMouseMove={glow}>
-              <span className="lp-tile-icon"><Icon name={f.icon} size={24} /></span>
-              <h3>{f.title}</h3>
-              <p>{f.text}</p>
+            <article key={f.id} className={`lp-tile lp-tile-x reveal ${f.wide ? "wide" : ""}`} style={{ "--hue": f.hue, "--i": i }} onMouseMove={glow}>
+              <div className="lp-tile-copy">
+                <div className="lp-tile-top"><span className="lp-tile-icon"><Icon name={f.icon} size={22} /></span><span className="lp-tile-tag">{f.tag}</span></div>
+                <h3>{f.title}</h3>
+                <p>{f.text}</p>
+              </div>
+              <FeatureVisual id={f.id} />
             </article>
+          ))}
+        </div>
+      </section>
+
+      <section id="who" className="lp-section">
+        <h2 className="reveal">Made for every kind of site</h2>
+        <p className="lp-sub reveal">The same sensors and controller, whether it is one house or a whole society.</p>
+        <div className="lp-who">
+          {WHO.map((w, i) => (
+            <article key={w.id} className="lp-who-card reveal" style={{ "--i": i }}>
+              <div className="lp-who-art"><WhoArt id={w.id} /></div>
+              <span className="lp-who-tag">{w.tag}</span>
+              <h3>{w.title}</h3>
+              <p>{w.text}</p>
+              <ul className="lp-who-chips">{w.chips.map((c) => <li key={c}><Icon name="check" size={14} />{c}</li>)}</ul>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section id="faq" className="lp-section">
+        <h2 className="reveal">Questions, answered</h2>
+        <p className="lp-sub reveal">The things people ask before they trust a pump to software.</p>
+        <div className="lp-faq">
+          {FAQ.map(([q, a], i) => (
+            <details key={q} className="lp-faq-item reveal" style={{ "--i": i }}>
+              <summary>{q}</summary>
+              <p>{a}</p>
+            </details>
           ))}
         </div>
       </section>
@@ -196,7 +498,8 @@ export default function Landing() {
       </section>
 
       <footer className="lp-foot">
-        <span className="lp-drop small" aria-hidden="true" /> Water Level Controller · LoRa sensors · ESP32 controller · live web app
+        <BrandStack className="lp-foot-logo" />
+        <p>Smart water level control · LoRa sensors · ESP32 controller · live web app</p>
       </footer>
     </div>
   );

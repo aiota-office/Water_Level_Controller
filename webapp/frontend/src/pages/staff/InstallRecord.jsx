@@ -57,7 +57,7 @@ export default function InstallRecord() {
             <span className="rec-logo"><Icon name="drop" size={26} /></span>
             <div>
               <h1>Installation record</h1>
-              <p>Water Level Controller</p>
+              <p>JALOTA</p>
             </div>
           </div>
           <div className="rec-id">

@@ -1,4 +1,4 @@
-# LoRa-Based Wireless Water Level Controller
+# JALOTA: LoRa-Based Wireless Water Level Controller
 
 ESP32 sensor nodes measure the water level in the ground and overhead tanks and send it over LoRa (433 MHz) to a motor controller, which runs the pump by itself. A web app is used for setup, monitoring and firmware.
 

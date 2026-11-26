@@ -1,4 +1,4 @@
-"""Water Level Controller - web API.
+"""JALOTA - web API.
 
 Run:  uvicorn app.main:app --host 0.0.0.0 --port 8000
 API docs (try every endpoint in the browser): http://localhost:8000/docs
@@ -74,7 +74,7 @@ REST API of the water level controller web app. Everything is under **/api/v1**.
   `/api/device/report`. They are not listed here.
 """
 
-app = FastAPI(title="Water Level Controller API", version="0.3.0", description=API_DESCRIPTION, lifespan=lifespan)
+app = FastAPI(title="JALOTA API", version="0.3.0", description=API_DESCRIPTION, lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=config.CORS_ORIGINS,

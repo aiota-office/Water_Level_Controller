@@ -282,7 +282,7 @@ def build_summary(db: Session, owner: User, weekly: bool, now: datetime | None =
     devices = db.scalars(select(Device).where(Device.kind == "motor", Device.owner_id == owner.id).order_by(Device.id)).all()
     since = now - timedelta(days=7 if weekly else 1)
     span = "this week" if weekly else "today"
-    subject = f"Water Level Controller: your {'weekly' if weekly else 'daily'} summary"
+    subject = f"JALOTA: your {'weekly' if weekly else 'daily'} summary"
     lines = [f"Hello {owner.name or ''},".replace(" ,", ","), "", f"Here is how your water system did {span}.", ""]
     for dev in devices:
         u = usage(db, dev, now)

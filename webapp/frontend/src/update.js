@@ -44,13 +44,17 @@ export function startUpdateWatch() {
   window.addEventListener("online", soon);
 }
 
-// Load the new version: ask the browser to look for a new service worker, then reload the page.
-// (Pages are always fetched fresh from the server, and built files have new names, so a reload is enough.)
+// Load the new version: ask the browser to look for a new service worker, drop the saved copies of the old app,
+// then reload. (Pages are always fetched fresh from the server and built files have new names; clearing the saved
+// copies is a safety net so an old saved page can never be shown again.) Never waits more than a few seconds.
 export async function applyUpdate() {
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
-    await reg?.update();
-  } catch { /* no service worker here: the reload alone does it */ }
+    await Promise.race([reg?.update(), new Promise((done) => setTimeout(done, 4000))]);
+  } catch { /* no service worker here, or it could not be asked: the reload alone does it */ }
+  try {
+    if (window.caches) await Promise.all((await caches.keys()).map((k) => caches.delete(k)));
+  } catch { /* saved copies could not be cleared: carry on */ }
   window.location.reload();
 }
 

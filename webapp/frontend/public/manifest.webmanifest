@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Water Level Controller",
-  "short_name": "Water Level",
-  "description": "Live tank levels, motor control, schedules and alerts for your LoRa water level controller.",
+  "name": "JALOTA",
+  "short_name": "JALOTA",
+  "description": "JALOTA: live tank levels, automatic pump control, schedules and alerts for homes, apartments and farms.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

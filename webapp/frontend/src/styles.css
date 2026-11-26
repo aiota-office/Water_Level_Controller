@@ -392,3 +392,22 @@ details summary { cursor: pointer; color: var(--muted); }
 .is-locked:hover { filter: none; }
 .locked-why { display: block; max-width: 260px; font-size: 0.78rem; line-height: 1.35; color: var(--muted);
   background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; white-space: normal; }
+
+/* JALOTA logo: droplet + lettering (top bars, sidebar, login) and the stacked full logo; light/dark lettering follows the theme */
+.jl-brand { display: inline-flex; align-items: center; gap: 0.5em; line-height: 0; }
+.jl-brand .jl-mark { height: 34px; width: auto; display: block; }
+.jl-brand .jl-word { height: 14px; width: auto; display: block; margin-top: 4px; }
+.jl-brand.jl-sm .jl-mark { height: 26px; } .jl-brand.jl-sm .jl-word { height: 11px; margin-top: 3px; }
+.jl-brand.jl-lg .jl-mark { height: 48px; } .jl-brand.jl-lg .jl-word { height: 20px; margin-top: 6px; }
+.jl-mark { height: 28px; width: auto; display: block; }
+.jl-stack { display: inline-block; line-height: 0; }
+.jl-stack img { width: 100%; height: auto; display: block; }
+.jl-on-dark { display: none !important; }
+:root[data-theme="dark"] .jl-on-light { display: none !important; }
+:root[data-theme="dark"] .jl-on-dark { display: block !important; }
+
+/* shown behind the 3D canvas until its first picture is ready */
+.scene-site { position: relative; }
+.scene-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 0.9rem; color: var(--muted); }
+.scene-spin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--brand) 25%, transparent); border-top-color: var(--brand); animation: scene-rot 0.9s linear infinite; }
+@keyframes scene-rot { to { transform: rotate(360deg); } }

@@ -1,3 +1,4 @@
+import Brand, { BrandMark } from "./Brand.jsx";
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth.jsx";
@@ -45,7 +46,7 @@ export default function RoleLayout({ role }) {
       {role === "technician" && <TechBackground />}
       {role === "owner" && <WaterBackground />}
       <aside className="sidebar">
-        <div className="brand"><span className="drop" aria-hidden="true" />Water Level Controller</div>
+        <div className="brand"><Brand /></div>
         <div className="role-chip">{r.label}</div>
         <nav className="side-nav">
           {r.nav.map((n) => (
@@ -67,7 +68,7 @@ export default function RoleLayout({ role }) {
 
       <div className="main">
         <header className="topbar">
-          <div className="brand mobile-only"><span className="drop" aria-hidden="true" />{r.short}</div>
+          <div className="brand mobile-only"><BrandMark />{r.short}</div>
           <div className="grow" />
           <InstallButton />
           {role === "owner" && <LangSwitch />}

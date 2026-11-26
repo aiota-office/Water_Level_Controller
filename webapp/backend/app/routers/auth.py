@@ -142,7 +142,7 @@ def _send_code(to: str, name: str, code: str) -> None:
     msg["From"] = config.SMTP_FROM
     msg["To"] = to
     msg.set_content(
-        f"Hello {name or ''},\n\nYour Water Level Controller password reset code is {code}.\n"
+        f"Hello {name or ''},\n\nYour JALOTA password reset code is {code}.\n"
         f"It works for {config.RESET_CODE_MINUTES} minutes. If you didn't ask for it, ignore this email.\n"
     )
     with smtplib.SMTP(config.SMTP_HOST, config.SMTP_PORT, timeout=20) as smtp:
