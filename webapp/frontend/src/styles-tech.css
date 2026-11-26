@@ -9,8 +9,8 @@
   radial-gradient(600px 400px at 50% 50%, rgba(31, 184, 166, 0.06), transparent), var(--bg); }
 .shell-technician > .sidebar, .shell-technician > .main { position: relative; z-index: 1; }
 .shell-technician > .sidebar { position: sticky; }
-.shell-technician .sidebar { background: color-mix(in srgb, var(--card) 80%, transparent); backdrop-filter: blur(12px); }
-.shell-technician .card, .shell-technician .tile { background: color-mix(in srgb, var(--card) 86%, transparent); backdrop-filter: blur(8px); }
+.shell-technician .sidebar { background: color-mix(in srgb, var(--card) 80%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.shell-technician .card, .shell-technician .tile { background: color-mix(in srgb, var(--card) 86%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .shell-technician .topbar { background: color-mix(in srgb, var(--bg) 55%, transparent); }
 .shell-technician .side-nav a.active { box-shadow: inset 3px 0 0 var(--role); }
 .ok-text { color: var(--ok); }
@@ -36,7 +36,7 @@ h3.no-top { margin-top: 0; }
 .quick-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; }
 .quick-card { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; text-decoration: none; color: var(--text);
   background: color-mix(in srgb, var(--card) 86%, transparent); border: 1px solid var(--line); box-shadow: var(--shadow);
-  transition: transform 0.2s, border-color 0.2s; animation: rise 0.45s both; backdrop-filter: blur(8px); }
+  transition: transform 0.2s, border-color 0.2s; animation: rise 0.45s both; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .quick-card:hover { transform: translateY(-3px); border-color: var(--role); }
 .quick-card > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; }
 .quick-card small { color: var(--muted); font-size: 0.8rem; }
@@ -234,7 +234,7 @@ h3.no-top { margin-top: 0; }
 .stepper button span { width: 24px; height: 24px; }
 .wizard-card { animation: rise 0.35s both; }
 .wizard-nav { position: sticky; bottom: 12px; z-index: 4; padding: 10px 12px; border-radius: 14px; flex-wrap: wrap;
-  background: color-mix(in srgb, var(--card) 85%, transparent); backdrop-filter: blur(10px); border: 1px solid var(--line); box-shadow: var(--shadow); }
+  background: color-mix(in srgb, var(--card) 85%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid var(--line); box-shadow: var(--shadow); }
 @media (max-width: 860px) { .wizard-nav { bottom: 76px; } }
 .step-title { display: flex; gap: 14px; align-items: center; }
 .step-title h2 { margin: 0; }

@@ -71,7 +71,8 @@
 .lg-input input { width: 100%; padding: 13px 14px 13px 44px; border-radius: 14px; font-size: 1rem; background: var(--bg); border: 1px solid var(--line); outline: none;
   transition: border-color 0.2s, box-shadow 0.2s, background 0.2s; }
 .lg-input input:focus { border-color: var(--role); background: var(--card); box-shadow: 0 0 0 4px color-mix(in srgb, var(--role) 18%, transparent), 0 8px 22px color-mix(in srgb, var(--role) 14%, transparent); outline: none; }
-.lg-input input[type="password"], .lg-input:has(.lg-eye) input { padding-right: 64px; }
+.lg-input input[type="password"] { padding-right: 64px; }
+.lg-input:has(.lg-eye) input { padding-right: 64px; }
 .lg-eye { position: absolute; right: 8px; padding: 5px 10px; border-radius: 9px; font-size: 0.8rem; font-weight: 650; background: transparent; color: var(--role); border: none; }
 .lg-eye:hover { background: color-mix(in srgb, var(--role) 12%, transparent); filter: none; }
 .lg-form .msg.error { animation: lg-shake 0.45s; }

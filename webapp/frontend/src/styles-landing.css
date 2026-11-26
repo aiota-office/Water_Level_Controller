@@ -1,5 +1,6 @@
 /* ---------- front page (Landing.jsx) ---------- */
 .lp { position: relative; isolation: isolate; min-height: 100vh; padding: 14px 0 28px; overflow-x: clip; }
+@supports not (overflow-x: clip) { .lp { overflow-x: hidden; } }
 .lp > :not(.lp-bg) { position: relative; z-index: 1; width: min(1180px, 100% - 40px); margin-inline: auto; }
 
 /* moving background */
@@ -414,6 +415,7 @@
 .in-land { fill: color-mix(in srgb, var(--water) 12%, var(--card)); }
 .in-edge { fill: none; stroke: color-mix(in srgb, var(--water) 60%, var(--text)); stroke-width: 0.8; stroke-linejoin: round; opacity: 0.7; }
 .in-texture { fill-opacity: 0.5; }
+.in-states { fill: none; stroke: color-mix(in srgb, var(--water-deep) 55%, var(--text)); stroke-width: 0.4; stroke-linejoin: round; opacity: 0.55; }
 #in-dots circle { fill: color-mix(in srgb, var(--water-deep) 50%, transparent); }
 .in-saffron { fill: #ff9933; opacity: 0.16; }
 .in-green { fill: #138808; opacity: 0.16; }
@@ -456,3 +458,4 @@
 :root[data-theme="dark"] .in-saffron { fill: #ffa94d; opacity: 0.5; }
 :root[data-theme="dark"] .in-green { fill: #22b455; opacity: 0.4; }
 :root[data-theme="dark"] #in-dots circle { fill: #62deff; opacity: 0.35; }
+:root[data-theme="dark"] .in-states { stroke: #aaf0ff; opacity: 0.4; }

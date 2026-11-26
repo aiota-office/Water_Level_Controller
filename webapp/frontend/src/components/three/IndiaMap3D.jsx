@@ -13,21 +13,24 @@ const W = INDIA.width, H = INDIA.height, CX = W / 2, CY = H / 2;
 const DEPTH = 7, BEVEL = 0.9, TOP = DEPTH + BEVEL;            // slab thickness; z of its top surface
 const TILT = -0.56;                                            // how far the map leans back (radians)
 const SPIN = 0.27;                                            // the furthest it sways to either side (radians), used to fit the view
+const lowMemory = typeof navigator !== "undefined" && navigator.deviceMemory > 0 && navigator.deviceMemory <= 2;   // only Chrome on Android reports this
 const pinHeight = (i) => 8 + ((i * 7) % 5) * 2.4;
 const FADE = 900, POP = 650, DRAW = 900;                       // milliseconds
 const N = INDIA.cities.length;
 const TUBE_SEG = 28, TUBE_RAD = 5;
 
-// Colours for each theme. Light: a pale model with blue sides. Dark: a steel-blue model that stands out from the dark card, with glowing edges.
+// Colours for each theme. Light: a soft pastel model with blue sides. Dark: a steel-blue model that stands out from the dark card, with glowing edges.
 const PALETTE = {
   light: {
-    base: "#ffffff", saffron: "#ff9933", green: "#23a64a", mixS: 0.96, mixG: 0.94, bandS: [0.645, 0.69], bandG: [0.31, 0.355], side: "#6aa6d2", dots: "rgba(20, 84, 134, 0.3)", dotGlow: 0,
+    base: "#ffffff", saffron: "#ffc27a", green: "#9edbb0", mixS: 0.8, mixG: 0.8, bandS: [0.6, 0.7], bandG: [0.3, 0.4], side: "#8fc0e4", dots: "rgba(30, 100, 150, 0.16)", dotGlow: 0,
+    state: "#5a8db5", stateOpacity: 0.75,
     edge: "#2c84bb", edgeOpacity: 0.95, beam: "#0b6fc2", link: "#0b6fc2", head: "#0b6fc2", headEmissive: "#0b6fc2", headGlow: 0.6,
     glow: "#2aa6e6", glowOpacity: 0.55, additive: false, ring: "#0f86d0", ground: "rgba(16, 84, 134, 0.2)",
     ambient: 1.25, key: 2.1, fill: 0.5,
   },
   dark: {
     base: "#5b8fb6", saffron: "#ff9a3c", green: "#34c070", mixS: 0.82, mixG: 0.8, bandS: [0.6, 0.68], bandG: [0.31, 0.39], side: "#1b4260", dots: "rgba(150, 235, 255, 0.55)", dotGlow: 0.4,
+    state: "#aaf0ff", stateOpacity: 0.45,
     edge: "#62deff", edgeOpacity: 1, beam: "#62deff", link: "#62deff", head: "#ffffff", headEmissive: "#52d4ff", headGlow: 1.1,
     glow: "#4bd0ff", glowOpacity: 0.7, additive: true, ring: "#62deff", ground: "rgba(76, 208, 255, 0.2)",
     ambient: 1.0, key: 1.35, fill: 0.7,
@@ -67,6 +70,19 @@ function buildEdge() {
         pts.push(a.x, a.y, TOP + 0.12, b.x, b.y, TOP + 0.12);
       }
     });
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+  return g;
+}
+
+// The internal state and union-territory borders, as thin lines just above the top surface
+function buildStates() {
+  const pts = [];
+  INDIA.states.split("M").forEach((seg) => {
+    if (!seg) return;
+    const xy = seg.split("L").map((s) => s.trim().split(/\s+/).map(Number));
+    for (let i = 0; i < xy.length - 1; i++) pts.push(xy[i][0] - CX, CY - xy[i][1], TOP + 0.1, xy[i + 1][0] - CX, CY - xy[i + 1][1], TOP + 0.1);
   });
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
@@ -116,18 +132,21 @@ function groundTexture(rgba) {
 function Land({ pal, theme }) {
   const geo = useMemo(buildLand, []);
   const edge = useMemo(buildEdge, []);
+  const states = useMemo(buildStates, []);
   const stuff = useMemo(() => {
     const tex = landTexture(pal);
     const cap = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, metalness: 0.05,
       ...(pal.dotGlow ? { emissive: new THREE.Color("#ffffff"), emissiveMap: tex, emissiveIntensity: pal.dotGlow } : {}) });
     const side = new THREE.MeshStandardMaterial({ color: pal.side, roughness: 0.75, metalness: 0.05 });
     const line = new THREE.LineBasicMaterial({ color: pal.edge, transparent: true, opacity: pal.edgeOpacity });
+    const stateLine = new THREE.LineBasicMaterial({ color: pal.state, transparent: true, opacity: pal.stateOpacity });
     const ground = groundTexture(pal.ground);
-    return { tex, cap, side, line, ground };
+    return { tex, cap, side, line, stateLine, ground };
   }, [theme]);                                                     // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => Object.values(stuff).forEach((o) => o?.dispose?.()), [stuff]);
   useEffect(() => () => geo.dispose(), [geo]);
   useEffect(() => () => edge.dispose(), [edge]);
+  useEffect(() => () => states.dispose(), [states]);
   return (
     <>
       <mesh position={[0, -6, -12]} renderOrder={-1}>
@@ -135,6 +154,7 @@ function Land({ pal, theme }) {
         <meshBasicMaterial map={stuff.ground} transparent depthWrite={false} />
       </mesh>
       <mesh geometry={geo} material={[stuff.cap, stuff.side]} />
+      <lineSegments geometry={states} material={stuff.stateLine} />
       <lineSegments geometry={edge} material={stuff.line} />
     </>
   );
@@ -297,7 +317,7 @@ function IndiaMap3D({ live }) {
   return (
     <div ref={box} className="in-canvas" onPointerMove={reduced ? undefined : point} onPointerLeave={() => { aim.current = { x: 0, y: 0 }; }}>
       {!ready && <div className="scene-loading" aria-hidden="true"><span className="scene-spin" />Loading 3D map…</div>}
-      <Canvas flat dpr={[1, 2]} frameloop={visible ? "always" : "never"} camera={{ fov: 20, near: 10, far: 4000, position: [0, 0, 900] }}
+      <Canvas flat dpr={[1, lowMemory ? 1 : 2]} frameloop={visible ? "always" : "never"} camera={{ fov: 20, near: 10, far: 4000, position: [0, 0, 900] }}
         gl={{ alpha: true, antialias: true }}
         onCreated={({ gl }) => { gl.domElement.style.touchAction = "pan-y"; requestAnimationFrame(() => setReady(true)); }}>
         <FitCamera />

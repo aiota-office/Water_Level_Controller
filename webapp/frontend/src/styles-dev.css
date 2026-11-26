@@ -8,8 +8,8 @@
   radial-gradient(700px 500px at -10% 110%, rgba(57, 167, 224, 0.12), transparent), var(--bg); }
 .shell-developer > .sidebar, .shell-developer > .main { position: relative; z-index: 1; }
 .shell-developer > .sidebar { position: sticky; }
-.shell-developer .sidebar { background: color-mix(in srgb, var(--card) 82%, transparent); backdrop-filter: blur(10px); }
-.shell-developer .card, .shell-developer .tile { background: color-mix(in srgb, var(--card) 86%, transparent); backdrop-filter: blur(6px); }
+.shell-developer .sidebar { background: color-mix(in srgb, var(--card) 82%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.shell-developer .card, .shell-developer .tile { background: color-mix(in srgb, var(--card) 86%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .shell-developer .topbar { background: color-mix(in srgb, var(--bg) 60%, transparent); }
 
 /* ---------- avatar + profile ---------- */

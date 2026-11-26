@@ -11,6 +11,7 @@ export function getTheme() {
 export function setTheme(t) {
   try { localStorage.setItem(KEY, t); } catch { /* storage blocked: still switch for this visit */ }
   document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "dark" ? "#0c1720" : "#0a7cb8");
   window.dispatchEvent(new Event(EVENT));
 }
 

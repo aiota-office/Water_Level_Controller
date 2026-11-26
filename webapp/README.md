@@ -298,6 +298,21 @@ The web app and the phone app are the same program: the phone app is the web app
 
 Every build counts as an update, even if you forget to change the version number (the card then says "a newer build is ready"). The notes only decide what the card shows.
 
+### Which phones work
+
+The app is a web app, so it runs on **Android** and **iPhone / iPad** alike, with no store app.
+
+| | Android | iPhone / iPad |
+|---|---|---|
+| Browser | Chrome, Samsung Internet, Edge, Firefox (a current version; Chrome 111 / March 2023 or newer) | Safari on **iOS 16.4 or newer** (Chrome and Edge on iPhone use Safari underneath) |
+| Put it on the home screen | The **Install app** button in the top bar, or the browser menu → *Install app* / *Add to Home screen* | Safari **Share** button → *Add to Home Screen* (the app shows these steps on an iPhone) |
+| Live 3D views | Yes (needs WebGL 2; every current phone has it). Phones with very little memory draw the map at normal pixel density. | Yes |
+| USB setup tool (flashing boards) | No: Web Serial needs Chrome or Edge **on a computer** | No: same reason |
+| Everything else (levels, motor control, schedules, alerts, profile, updates) | Yes | Yes |
+
+An older browser still opens the app, shows a short notice, and uses plain solid cards instead of the tinted ones (`src/styles-compat.css`).
+**Use a real HTTPS address for the phone app.** Phones only run the service worker (offline page, full install, "Update available") on `https://` with a certificate the phone trusts. The LAN address `https://<PC address>:5175` uses a self-made certificate, so it works in the browser but behaves like a bookmark; the public tunnel address, or a normal domain, gives the full app on both Android and iPhone.
+
 ## 12. Look and brand (JALOTA)
 
 | What | Where |
@@ -307,7 +322,7 @@ Every build counts as an update, even if you forget to change the version number
 | App name, colours, install settings | `frontend/public/manifest.webmanifest` and `frontend/index.html` |
 | The 3D digital twin (apartment block, roof tank, underground tank, pump set, pipes, control panel) | `frontend/src/components/three/SiteScene.jsx` and the parts in `frontend/src/components/three/site/` |
 | Where each part stands (building size, tank positions, pipe routes) | `frontend/src/components/three/site/layout.js` |
-| The 3D India map on the home page (outline, city list, order the cities light up) | `frontend/src/lib/indiaMap.js` (outline follows the Government of India's boundary), `frontend/src/components/IndiaImpact.jsx` (the story and the numbers; also a flat map for phones without WebGL) and `frontend/src/components/three/IndiaMap3D.jsx` (the 3D model, colours for light and dark theme) |
+| The 3D India map on the home page (outline, state borders, Lakshadweep, city list, order the cities light up) | `frontend/src/lib/indiaMap.js` (outline follows the Government of India's boundary; internal state borders are from Natural Earth admin-1 lines; the Lakshadweep islands are drawn larger than life so they can be seen), `frontend/src/components/IndiaImpact.jsx` (the story and the numbers; also a flat map for phones without WebGL) and `frontend/src/components/three/IndiaMap3D.jsx` (the 3D model, colours for light and dark theme) |
 | The three headline numbers on the home page (installations, water saved, energy saved) | `frontend/src/siteStats.js`: type the real figures there and set `sample` to `false` to remove the "Sample figures" tag |
 | Home page text (how it works, features, FAQ) | `frontend/src/pages/Landing.jsx` (styles in `src/styles-landing.css`) |
 

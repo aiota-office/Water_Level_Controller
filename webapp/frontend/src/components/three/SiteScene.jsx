@@ -9,7 +9,7 @@ import RealisticSite from "./site/RealisticSite.jsx";
 export function webglAvailable() {
   try {
     const c = document.createElement("canvas");
-    return !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl")));
+    return !!(window.WebGL2RenderingContext && c.getContext("webgl2"));      // the 3D library needs WebGL 2 (iOS 15+, Android Chrome)
   } catch {
     return false;
   }

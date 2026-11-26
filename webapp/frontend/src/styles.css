@@ -77,6 +77,10 @@ input, select, textarea {
 }
 /* iPhone zooms the page in when a text box smaller than 16 px is tapped: keep them at 16 px on phones */
 @media (max-width: 760px) { input, select, textarea { font-size: 16px; } }
+/* Touch screens of any width (iPhone turned sideways, iPad, tablets) need it too, and some boxes have their own smaller size */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px !important; }
+}
 input:focus, select:focus, textarea:focus { outline: 2px solid color-mix(in srgb, var(--role) 50%, transparent); outline-offset: 0; border-color: var(--role); }
 input:disabled { opacity: 0.6; }
 label { display: flex; flex-direction: column; gap: 5px; font-size: 0.88rem; color: var(--muted); }
@@ -113,7 +117,7 @@ label.check input { width: auto; margin-top: 3px; accent-color: var(--role); }
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .topbar {
   display: flex; align-items: center; gap: 10px; padding: 10px 24px; position: sticky; top: 0; z-index: 5;
-  background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 85%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
 }
 .help-btn { background: color-mix(in srgb, var(--role) 14%, transparent); color: var(--role); border-color: transparent; }
 .content { width: 100%; max-width: 1180px; margin: 0 auto; padding: 22px 24px 60px; }
@@ -364,6 +368,12 @@ details summary { cursor: pointer; color: var(--muted); }
   .theme-btn { width: 34px; height: 34px; }
   .topbar .lang-switch { max-width: 78px; padding: 6px 4px; font-size: 16px; }
   .topbar .ghost.mobile-only { padding: 7px 8px; }
+}
+/* Very small phones (360 px Androids, iPhone mini / SE): the owner's bar has the most buttons, so the install shortcut
+   steps aside (it is also in Profile) and the language box gets room to show its whole name */
+@media (max-width: 380px) {
+  .shell-owner .topbar .install-wrap { display: none; }
+  .topbar .lang-switch { max-width: 104px; }
 }
 
 /* Responsive app polish

@@ -9,6 +9,7 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="theme-color" content="#0a7cb8" />
+    <meta name="format-detection" content="telephone=no" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -18,6 +19,19 @@
       // Set the theme before the page draws, so it never flashes dark. Light unless the user picked dark.
       try { document.documentElement.dataset.theme = localStorage.getItem("wlc_theme") === "dark" ? "dark" : "light"; }
       catch (e) { document.documentElement.dataset.theme = "light"; }
+      // The phone's address bar / title bar takes the theme's colour
+      try { if (document.documentElement.dataset.theme === "dark") document.querySelector('meta[name="theme-color"]').setAttribute("content", "#0c1720"); } catch (e) {}
+      // Browsers too old for modern colours (before iOS 16.2 / Chrome 111): say so once, instead of showing a plainer page without a word
+      try {
+        if (!(window.CSS && CSS.supports && CSS.supports("color", "color-mix(in srgb, red 50%, blue)"))) {
+          document.addEventListener("DOMContentLoaded", function () {
+            var n = document.createElement("div"); n.className = "old-browser-note"; n.setAttribute("role", "status");
+            n.appendChild(document.createTextNode("This phone's browser is a little old, so some colours and effects look plain. Update the browser or the phone's system for the full look. "));
+            var b = document.createElement("button"); b.type = "button"; b.textContent = "OK"; b.onclick = function () { n.remove(); };
+            n.appendChild(b); document.body.appendChild(n);
+          });
+        }
+      } catch (e) {}
     </script>
   </head>
   <body>

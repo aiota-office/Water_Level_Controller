@@ -1,7 +1,10 @@
 // Home page: a 3D map of India where JALOTA installations light up city by city, with the water and energy saved growing beneath it.
 // The story runs for a few seconds, holds, fades and starts again. Visitors who prefer less motion see the finished picture.
 // Where 3D cannot run (WebGL off, very old phone) the same story plays on a flat map.
-import { useEffect, useMemo, useRef, useState } from "react";
+//
+// Nothing here re-renders while the story runs: the timer writes the counting numbers straight into the page and hands the
+// progress to the 3D scene through a ref. (Re-rendering about 20 times a second made React's loop guard trip on busy phones.)
+import { memo, useEffect, useMemo, useReducer, useRef } from "react";
 import { INDIA } from "../lib/indiaMap.js";
 import { litAt, parentsOf } from "../lib/indiaNetwork.js";
 import { Safe3D } from "./three/SiteScene.jsx";
@@ -35,6 +38,7 @@ function FlatMap({ lit, newest, done, fading }) {
         <rect className="in-green" x="0" y={(INDIA.height * 2) / 3} width={INDIA.width} height={INDIA.height / 3} />
         <rect className="in-texture" x="0" y="0" width={INDIA.width} height={INDIA.height} fill="url(#in-dots)" />
       </g>
+      <path className="in-states" d={INDIA.states} />
       <path className="in-edge" d={INDIA.path} />
       <g className="in-live" style={{ opacity: fading ? 0 : 1, transition: fading ? `opacity ${FADE}ms ease` : "none" }}>
         {links.map((d, i) => d && lit[i] && <path key={`l${i}`} className="in-link" d={d} pathLength="1" />)}
@@ -50,60 +54,64 @@ function FlatMap({ lit, newest, done, fading }) {
   );
 }
 
-export default function IndiaImpact({ installations, water, energy, sample }) {
-  const [p, setP] = useState(0);                      // how far the story has got, 0 to 1 (drives the numbers)
-  const [fading, setFading] = useState(false);
-  const live = useRef({ p: 0, fading: false, done: false });     // the same story for the 3D scene, without re-rendering it
-  const last = useRef(0);
+// The flat map follows the story on its own gentle timer (only used when 3D is not available)
+function FlatMapLive({ live }) {
+  const [, tick] = useReducer((x) => x + 1, 0);
+  useEffect(() => { const id = setInterval(tick, 100); return () => clearInterval(id); }, []);
+  const { p, fading, done } = live.current;
+  const n = INDIA.cities.length;
+  const lit = INDIA.cities.map((_, i) => p >= litAt(i, n));
+  return <FlatMap lit={lit} newest={lit.lastIndexOf(true)} done={done} fading={fading} />;
+}
+
+function IndiaImpact({ installations, water, energy, sample }) {
+  const live = useRef({ p: 0, fading: false, done: false });     // how far the story has got; read by the 3D scene and the flat map
+  const numEls = useRef([]);                                      // the three counting numbers
+  const rows = useMemo(() => [
+    { key: "inst", it: installations, plus: true },
+    { key: "water", it: water, plus: false },
+    { key: "energy", it: energy, plus: false },
+  ].map((r) => ({ ...r, width: fmt(r.it.value, r.it.decimals).length + (r.plus ? 1 : 0) })), [installations, water, energy]);
+  const text = (r, p, done) => fmt(r.it.value * p, r.it.decimals) + (r.plus && done ? "+" : "");
 
   useEffect(() => {
+    const paint = (p, done) => rows.forEach((r, i) => { const el = numEls.current[i]; if (el) el.textContent = text(r, p, done); });
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
       live.current = { p: 1, fading: false, done: true };
-      setP(1);
+      paint(1, true);
       return undefined;
     }
-    let raf = 0, t0 = 0;
+    let raf = 0, t0 = 0, last = 0;
     const tick = (now) => {
       t0 ||= now;
       const t = (now - t0) % (RUN + HOLD + FADE);
-      const np = t < RUN ? ease(t / RUN) : 1, nf = t >= RUN + HOLD;
-      live.current = { p: np, fading: nf, done: np >= 1 };        // every frame, so the 3D scene stays smooth
-      if (now - last.current > 45) {                              // about 20 updates a second is plenty for the numbers
-        last.current = now;
-        setP(np);
-        setFading(nf);
-      }
+      const p = t < RUN ? ease(t / RUN) : 1;
+      live.current = { p, fading: t >= RUN + HOLD, done: p >= 1 };    // every frame, so the 3D scene stays smooth
+      if (now - last > 45) { last = now; paint(p, p >= 1); }          // about 20 times a second is plenty for the numbers
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [rows]);                                                        // eslint-disable-line react-hooks/exhaustive-deps
 
-  const n = INDIA.cities.length;
-  const lit = INDIA.cities.map((_, i) => p >= litAt(i, n));
-  const newest = lit.lastIndexOf(true);
-  const done = p >= 1;
-  const make = (key, it, p, plus) => {
-    const text = (v) => fmt(v, it.decimals) + (plus ? "+" : "");
-    return { key, icon: it.icon, tone: it.tone, label: it.label, unit: it.unit, value: text(it.value * p).replace(/\+$/, plus && done ? "+" : ""), width: text(it.value).length };
-  };
-  const rows = [make("inst", installations, p, true), make("water", water, p, false), make("energy", energy, p, false)];
   return (
     <div className="lp-impact">
       {sample && <span className="in-sample" title="Placeholder numbers until real ones are published">Sample figures</span>}
       <div className="in-map" role="img" aria-label="3D map of India with JALOTA installations spreading city by city">
-        <Safe3D fallback={<FlatMap lit={lit} newest={newest} done={done} fading={fading} />}>
+        <Safe3D fallback={<FlatMapLive live={live} />}>
           <IndiaMap3D live={live} />
         </Safe3D>
       </div>
       <dl className="in-stats">
-        {rows.map((r) => (
-          <div key={r.key} className="in-row" style={{ "--tone": r.tone }}>
-            <dt><Icon name={r.icon} size={14} />{r.label}</dt>
-            <dd><strong style={{ minWidth: `${r.width + 0.7}ch` }}>{r.value}</strong><small>{r.unit || " "}</small></dd>
+        {rows.map((r, i) => (
+          <div key={r.key} className="in-row" style={{ "--tone": r.it.tone }}>
+            <dt><Icon name={r.it.icon} size={14} />{r.it.label}</dt>
+            <dd><strong ref={(el) => { numEls.current[i] = el; }} style={{ minWidth: `${r.width + 0.7}ch` }}>{text(r, 0, false)}</strong><small>{r.it.unit || " "}</small></dd>
           </div>
         ))}
       </dl>
     </div>
   );
 }
+
+export default memo(IndiaImpact);       // the page around it updates now and then (the live demo): this card does not need to follow

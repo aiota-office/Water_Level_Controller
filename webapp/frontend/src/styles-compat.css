@@ -1,0 +1,14 @@
+/* Older phone browsers (before iOS 16.2 / Chrome 111) cannot read color-mix(): every rule that uses it is dropped, which can leave
+   cards and bars see-through. These plain, solid surfaces keep the app readable there. Newer browsers ignore this block. */
+@supports not (color: color-mix(in srgb, red 50%, blue)) {
+  .card, .tile, .topbar, .sidebar, .bottom-nav, .tour, .modal, .install-hint,
+  .shell-owner .card, .shell-owner .sidebar, .shell-owner .topbar, .shell-owner .bottom-nav,
+  .shell-technician .card, .shell-technician .tile, .shell-technician .sidebar,
+  .shell-developer .card, .shell-developer .tile, .shell-developer .sidebar,
+  .lp-nav, .lp-impact, .lp-tile, .lp-who-card, .lp-step, .lp-role, .lp-faq-item, .hw-panel, .lp-float { background: var(--card); }
+}
+
+/* The notice shown by index.html on those browsers */
+.old-browser-note { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 9999; display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px; border-radius: 12px; background: #13232f; color: #fff; font: 14px/1.4 system-ui, sans-serif; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
+.old-browser-note button { flex: none; margin-left: auto; padding: 6px 14px; border: 0; border-radius: 8px; background: #39a7e0; color: #fff; font: inherit; font-weight: 600; }
