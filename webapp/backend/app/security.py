@@ -49,6 +49,22 @@ def create_access_token(user_id: int, role: str, session_id: int) -> str:
     return jwt.encode(payload, config.JWT_SECRET, algorithm="HS256")
 
 
+VIEW_AS_MINUTES = 30
+
+
+def create_view_token(target_id: int, target_role: str, admin_id: int, admin_session_id: int) -> str:
+    """Admin "view as this user": a short, read-only token for the user's own pages. It rides on the admin's login
+    session (`sid`), so ending the admin's login ends the view too; `imp` names the admin. There is no refresh token."""
+    payload = {
+        "sub": str(target_id),
+        "role": target_role,
+        "sid": admin_session_id,
+        "imp": admin_id,
+        "exp": datetime.now(timezone.utc) + timedelta(minutes=VIEW_AS_MINUTES),
+    }
+    return jwt.encode(payload, config.JWT_SECRET, algorithm="HS256")
+
+
 def decode_token(token: str, verify_exp: bool = True) -> dict:
     return jwt.decode(token, config.JWT_SECRET, algorithms=["HS256"], options={"verify_exp": verify_exp})
 

@@ -1,4 +1,5 @@
 """Accounts.
+- Admin creates any account (the admin pages use /admin/users, which also picks an owner's technician).
 - Developer creates technician / supporter / developer accounts.
 - Technician (and supporter) creates owner accounts: "Create and register user".
 """
@@ -20,6 +21,7 @@ router = APIRouter(prefix="/users", tags=["users"])
 
 # Which roles each role may create
 CAN_CREATE = {
+    "admin": set(ROLES),
     "developer": {"developer", "technician", "supporter"},
     "technician": {"owner"},
     "supporter": {"owner"},
@@ -29,6 +31,10 @@ CAN_CREATE = {
 
 def _visible_users_query(user: User):
     q = select(User)
+    if user.role != "admin":
+        # Admin accounts are only seen (and so only changed) by admins: otherwise a developer could reset an admin's
+        # password and take over the admin login.
+        q = q.where(User.role != "admin")
     if user.role == "technician":
         q = q.where(User.created_by_id == user.id)
     elif user.role == "supporter":

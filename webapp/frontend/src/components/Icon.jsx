@@ -41,6 +41,13 @@ const PATHS = {
   pulse: "M3 12h4l3-7 4 14 3-7h4",
   install: "M12 3v12M7 10l5 5 5-5M5 21h14",
   mobile: "M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2",
+  menu: "M4 6h16M4 12h16M4 18h16",
+  eye: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+  download: "M12 3v12M7 10l5 5 5-5M4 21h16",
+  search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zm9 3l-4.35-4.35",
+  database: "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zm0 0v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3",
+  megaphone: "M3 10v4h4l7 5V5L7 10zm14-2a5 5 0 0 1 0 8",
+  x: "M6 6l12 12M18 6L6 18",
 };
 
 export default function Icon({ name, size = 20 }) {

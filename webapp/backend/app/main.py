@@ -14,10 +14,11 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import inspect, select, text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import alerts, config, mqtt_bridge
+from . import alerts, audit, config, mqtt_bridge
 from .db import Base, SessionLocal, engine
 from .models import User
-from .routers import alerts_api, analytics, auth, device_api, devices, firmware, firmware_library, insights, issues, stats, usb, users
+from .routers import (admin, alerts_api, analytics, auth, device_api, devices, firmware, firmware_library, insights, issues,
+                      public, stats, usb, users)
 from .security import hash_secret
 
 
@@ -49,11 +50,30 @@ def create_first_developer() -> None:
             db.commit()
 
 
+def create_first_admin() -> None:
+    """Make the first Admin from FIRST_ADMIN_EMAIL / FIRST_ADMIN_PASSWORD when there is no admin yet (both must be set).
+    Otherwise create one with `python create_admin.py`."""
+    if not (config.FIRST_ADMIN_EMAIL and config.FIRST_ADMIN_PASSWORD):
+        return
+    with SessionLocal() as db:
+        if db.scalars(select(User).where(User.role == "admin")).first() is not None:
+            return
+        email = config.FIRST_ADMIN_EMAIL.strip().lower()
+        existing = db.scalars(select(User).where(User.email == email)).first()
+        if existing is not None:
+            log.warning("FIRST_ADMIN_EMAIL %s already belongs to a %s account; no admin was made", email, existing.role)
+            return
+        db.add(User(email=email, password_hash=hash_secret(config.FIRST_ADMIN_PASSWORD), name="Admin", role="admin"))
+        db.commit()
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     Base.metadata.create_all(engine)
     add_missing_columns()
     create_first_developer()
+    create_first_admin()
+    audit.prune()           # the audit log keeps about 13 months
     with SessionLocal() as db:
         firmware.ensure_builtin_templates(db)  # version 1 reference code into the firmware library
     mqtt_bridge.start()  # does nothing unless MQTT_HOST is set
@@ -85,9 +105,11 @@ app.add_middleware(
     allow_headers=["*"],
     expose_headers=["X-Total-Count", "Retry-After"],
 )
+app.add_middleware(audit.AuditMiddleware)     # who changed what (any login); the admin reads it under Audit log
 
 API_V1 = "/api/v1"
-ROUTERS = (auth, users, devices, device_api, issues, stats, analytics, firmware, firmware_library, usb, alerts_api, insights)
+ROUTERS = (auth, users, devices, device_api, issues, stats, analytics, firmware, firmware_library, usb, alerts_api, insights,
+           admin, public)
 for r in ROUTERS:
     app.include_router(r.router, prefix=API_V1)
     # Old paths (no version): motor controllers already installed call /api/device/report, older copies of the web app

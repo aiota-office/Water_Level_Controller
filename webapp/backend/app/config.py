@@ -28,6 +28,10 @@ LOGIN_MAX_FAILURES = int(os.getenv("LOGIN_MAX_FAILURES", "5"))
 LOGIN_LOCK_MINUTES = int(os.getenv("LOGIN_LOCK_MINUTES", "15"))
 ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "developer@example.com")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "ChangeMe123")
+# The first Admin login (runs the whole service: all four other logins, settings, audit log). Made on start-up when no
+# admin exists yet. Leave these empty and run `python create_admin.py` instead to keep the password out of .env.
+FIRST_ADMIN_EMAIL = os.getenv("FIRST_ADMIN_EMAIL", "")
+FIRST_ADMIN_PASSWORD = os.getenv("FIRST_ADMIN_PASSWORD", "")
 CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
 
 # Email for "Forgot password" codes (optional). Without SMTP_HOST the request goes to the owner's technician.

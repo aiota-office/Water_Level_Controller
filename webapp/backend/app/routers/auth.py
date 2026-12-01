@@ -8,7 +8,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request,
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import config, ratelimit
+from .. import audit, config, ratelimit
 from ..db import get_db
 from ..deps import current_user, revoke_sessions
 from ..models import Issue, LoginSession, PasswordReset, User, utcnow
@@ -28,19 +28,28 @@ def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
     After a few wrong passwords for the same email from the same address the answer is 429 for a while."""
     email = body.email.strip().lower()
     ip = ratelimit.client_ip(request)
-    ratelimit.check_login(email, ip)
     user = db.scalars(select(User).where(User.email == email)).first()
+    who = (user.id, user.role, email) if user else (None, "", email)
+
+    def refuse(action: str, code: int, detail: str):
+        audit.note(request, action, "user", user.id if user else "", f"{email} on the {body.role or 'any'} login", actor=who)
+        return HTTPException(code, detail)
+
+    try:
+        ratelimit.check_login(email, ip)
+    except HTTPException as e:
+        audit.note(request, "Login blocked: too many tries", "user", user.id if user else "", email, actor=who)
+        raise e
     if user is None or not verify_secret(body.password, user.password_hash):
         ratelimit.login_failed(email, ip)
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong email or password")
+        raise refuse("Failed login", status.HTTP_401_UNAUTHORIZED, "Wrong email or password")
     if not user.is_active:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Account disabled")
+        raise refuse("Login refused: account disabled", status.HTTP_403_FORBIDDEN, "Account disabled")
     if body.role and body.role != user.role:
-        raise HTTPException(
-            status.HTTP_403_FORBIDDEN,
-            f"This is a {user.role} account. Use the {user.role.capitalize()} login.",
-        )
+        raise refuse("Login refused: wrong login page", status.HTTP_403_FORBIDDEN,
+                     f"This is a {user.role} account. Use the {user.role.capitalize()} login.")
     ratelimit.login_ok(email, ip)
+    audit.note(request, "Logged in", "user", user.id, f"{email} on the {user.role} login", actor=who)
     refresh, refresh_hash = new_refresh_token()
     session = LoginSession(user_id=user.id, refresh_hash=refresh_hash, last_used_at=utcnow(),
                            expires_at=utcnow() + timedelta(days=config.REFRESH_DAYS))
@@ -79,7 +88,9 @@ def logout(body: LogoutIn, request: Request, db: Session = Depends(get_db)):
     header = request.headers.get("authorization", "")
     if header.lower().startswith("bearer "):
         try:   # an access token that has just run out still names its session
-            ids.append(int(decode_token(header[7:], verify_exp=False)["sid"]))
+            payload = decode_token(header[7:], verify_exp=False)
+            if payload.get("imp") is None:      # an admin's "view as" tab ends only the view, never the admin's login
+                ids.append(int(payload["sid"]))
         except Exception:
             pass
     for sid in ids:

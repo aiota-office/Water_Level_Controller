@@ -9,7 +9,7 @@ import { InstallButton } from "../components/InstallApp.jsx";
 import ThemeToggle from "../components/ThemeToggle.jsx";
 import SiteScene, { Safe3D } from "../components/three/SiteScene.jsx";
 import { ROLE_ORDER, ROLES } from "../roles.js";
-import { SITE_STATS } from "../siteStats.js";
+import { useSiteStats } from "../siteStats.js";
 
 const ROLE_ICON = { owner: "home", technician: "plus", supporter: "inbox", developer: "chip" };
 
@@ -72,7 +72,6 @@ function Ring({ value, label, color }) {
   );
 }
 
-const stat = (id) => SITE_STATS.items.find((s) => s.id === id);
 
 const TICKER = ["Live 3D digital twin", "LoRa radio sensors", "Automatic pump control", "Dry-run protection", "Overflow stop", "Email alerts",
   "Schedules", "Updates over Wi-Fi", "Works without the internet", "Owner · Technician · Supporter · Developer"];
@@ -414,6 +413,8 @@ function LandingMenu({ user }) {
 export default function Landing() {
   const { user } = useAuth();
   const demo = useDemo();
+  const siteStats = useSiteStats();               // the admin's figures once saved, else the built-in samples
+  const stat = (id) => siteStats.items.find((s) => s.id === id);
   const root = useRef(null);
   useReveal(root);
   return (
@@ -439,7 +440,7 @@ export default function Landing() {
       <section className="lp-hero" id="top">
         <div className="lp-hero-text">
           <h1 className="sr-only">JALOTA: smart water level control, spreading across India</h1>
-          <IndiaImpact installations={stat("installations")} water={stat("water")} energy={stat("energy")} sample={SITE_STATS.sample} />
+          <IndiaImpact installations={stat("installations")} water={stat("water")} energy={stat("energy")} sample={siteStats.sample} />
         </div>
         <div className="lp-hero-scene">
           <div className="lp-frame">

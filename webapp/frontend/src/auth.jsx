@@ -1,5 +1,13 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { api, clearSession, getRefreshToken, getToken, setRefreshToken, setToken } from "./api.js";
+import { api, clearSession, getRefreshToken, getToken, isViewMode, setRefreshToken, setToken, setViewToken } from "./api.js";
+
+// Leave an admin's read-only "view as" tab: forget its token (only this tab had it) and close the tab if the browser
+// allows it, otherwise show the page that says the view is over.
+export function endView() {
+  setViewToken(null);
+  window.close();
+  setTimeout(() => window.location.assign("/view-ended"), 150);
+}
 
 const AuthCtx = createContext(null);
 
@@ -18,8 +26,10 @@ export function AuthProvider({ children }) {
   // api.js says so when the server ended this login (logged out elsewhere, password changed, session expired)
   useEffect(() => {
     const ended = () => setUser(null);
+    const viewOver = () => { setViewToken(null); window.location.assign("/view-ended"); };
     window.addEventListener("wlc-logout", ended);
-    return () => window.removeEventListener("wlc-logout", ended);
+    window.addEventListener("wlc-view-ended", viewOver);
+    return () => { window.removeEventListener("wlc-logout", ended); window.removeEventListener("wlc-view-ended", viewOver); };
   }, []);
 
   async function login(email, password, role) {
@@ -30,6 +40,7 @@ export function AuthProvider({ children }) {
     return res.user;
   }
   function logout() {
+    if (isViewMode()) { endView(); return; }   // a "view as" tab: end the view only, never the admin's own login
     // Tell the server, so both tokens stop working at once (not waiting for the answer: this works offline too)
     api("/api/auth/logout", { method: "POST", body: { refresh_token: getRefreshToken() } }).catch(() => {});
     clearSession();

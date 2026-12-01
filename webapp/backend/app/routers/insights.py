@@ -247,7 +247,7 @@ def site_map(user: User = Depends(require_roles(*STAFF)), db: Session = Depends(
 
 
 @router.get("/my-technician")
-def my_technician(user: User = Depends(require_roles("owner")), db: Session = Depends(get_db)):
+def my_technician(user: User = Depends(require_roles("owner", admin=False)), db: Session = Depends(get_db)):
     """Who installed and looks after this owner's controllers, so they know whom to call for service."""
     from .. import alerts
     owner_id = user.parent_id or user.id                     # a family member sees the owner's technician

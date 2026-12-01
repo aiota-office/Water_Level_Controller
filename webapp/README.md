@@ -71,7 +71,7 @@ set LAN_HTTPS=1&& set VITE_API_URL=/&& set BACKEND_URL=http://localhost:8000&& n
 
 The page is served over https because USB (Web Serial) only works on https or localhost. The certificate is self-made, so Chrome warns once: **Advanced → Proceed**. Everything under `/api` is passed on to the backend on this PC, so the other laptop needs only this one address.
 
-## 5. The four logins
+## 5. The logins
 
 | Login | Pages |
 |---|---|
@@ -79,6 +79,7 @@ The page is served over https because USB (Web Serial) only works on https or lo
 | **Technician** (`/technician`) | Dashboard (his users, devices online/offline, live level, motor) · New installation (7-step wizard) · My users (open a user: 3D view, levels, Wi-Fi, relays, on-site test, sensor tank details, reset password, disable, raise a request to a supporter) · Requests · Analytics |
 | **Supporter** (`/supporter`) | Request queue + search any user / device ID · All users (same user pages as the technician) · Setup tool · Analytics |
 | **Developer** (`/developer`) | Programmed devices · New firmware (type → device ID → view / edit the code and pins → build → upload over USB → "Programmed — not assigned") · Analytics (live) · Profile (name, round photo) |
+| **Admin** (`/admin/login`, not shown on the home page) | Runs the whole service: Dashboard · People (every account) · Roles and access · Devices · Sites map · Hardware stock · Requests · Alerts · Firmware · Reports · Audit log · System health and backups · Settings and announcements. See section 13. |
 
 A login only works on its own page: a technician account on the Owner login gets "Use the Technician login".
 Every page has a **Help** button with a 3D walkthrough for that role; it opens by itself on the first login.
@@ -329,6 +330,30 @@ An older browser still opens the app, shows a short notice, and uses plain solid
 The same 3D twin is used on the home page, the owner's dashboard and the technician's user page. It takes the two tank levels (in percent), the motor state and the low / full / minimum thresholds. A level of -1 means "sensor error" and shows a red sensor light. Everything is drawn in code, so nothing is downloaded when the page opens. On small phones the shadows are switched off to keep it smooth.
 
 To change the logo, replace the files in `frontend/public/brand/` and `frontend/public/icons/` (keep the names), add a line to `frontend/release-notes.json`, and rebuild.
+
+## 13. Admin (running the whole service)
+
+The Admin login sees and manages everything the other four logins do. It logs in at **/admin/login** and is never offered on the home page.
+
+**Making the first admin** (in `webapp\backend`, with the same `.env` as the server):
+```bat
+python create_admin.py you@yourcompany.com "Your Name"
+```
+It asks for the password (8 characters or more; only its hash is stored). Or set `FIRST_ADMIN_EMAIL` and `FIRST_ADMIN_PASSWORD` in `.env`: the server makes that admin on start-up when there is none yet. More admins are made in the app (People → Create account → Admin). The demo data (`seed_demo.py`) adds `admin.demo@example.com`.
+
+| Page | What it is for |
+|---|---|
+| Dashboard | Sites, controllers online, open requests, alerts, firmware up to date, time to solve; **Needs attention** (offline controllers, escalated or long-waiting requests, critical alerts, services due, failed alert messages, stuck or failed updates); trends |
+| People | Every account of every role: search, filter, export CSV. One person: edit, reset password, change role (between staff roles), change an owner's technician, disable / enable, sign out everywhere, delete an owner, and **View as**: their own pages in a new tab, read-only |
+| Roles and access | What each login can do (also the admin's Help) |
+| Devices, Sites map, Hardware stock | Every controller and sensor with status, firmware and owner; hand a device to another technician; boards in stock and installed ones that went quiet |
+| Requests, Alerts | Every request with how long it waited (hand it over, reply, close); every alert and whether the email / SMS reached the owner, plus a test message |
+| Firmware, Reports | Versions in the field against the current one, failed or stuck updates; month-by-month and per-technician figures with estimated water and electricity, CSV export |
+| Audit log | Who changed what and when, for every login, and every login attempt (failed ones too). Kept about 13 months. No passwords or keys are ever recorded |
+| System health | Server, database, data coming in, MQTT, email / SMS, disk; **Back up now** (SQLite: a safe copy in `backend\backups\`, newest 10 kept, downloadable) |
+| Settings | The three home page figures (installations can count by themselves), the pump size used for the estimates, and **announcements** shown at the top of the pages of the logins you choose |
+
+Safety: only admins can see or change an admin account; the last active admin can't be disabled or demoted; an admin can't disable their own account; "View as" can't change anything (the server refuses every change) and ends after 30 minutes or when the admin logs out; changing a role, resetting a password or disabling an account ends that person's logins at once.
 
 ## If something fails
 

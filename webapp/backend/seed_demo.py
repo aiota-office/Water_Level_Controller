@@ -6,7 +6,7 @@ Use it only on a separate demo database, never on your real one:
     python seed_demo.py              (with the backend running on that same database)
 
 Demo logins (password for all: demo1234):
-    technician.demo@example.com   supporter.demo@example.com   owner.demo@example.com
+    technician.demo@example.com   supporter.demo@example.com   owner.demo@example.com   admin.demo@example.com (/admin/login)
 Developer login: ADMIN_EMAIL / ADMIN_PASSWORD from backend/.env
 """
 import math
@@ -115,4 +115,11 @@ if not c.get("/api/devices/MC-DEMO01/schedules", headers=owner).json():
 if not c.get("/api/issues", headers=owner).json():
     post("/api/issues", owner, {"title": "Motor not starting", "description": "Since morning", "controller_id": "MC-DEMO01"})
     post("/api/issues", tech, {"title": "Sensor not linking", "owner_id": owners["owner2.demo@example.com"], "controller_id": "MC-DEMO02"})
+# A demo Admin (runs the whole service). Made straight in the database: only an admin can make an admin.
+from app.models import User as _User  # noqa: E402
+from app.security import hash_secret as _hash  # noqa: E402
+with SessionLocal() as _db:
+    if not _db.query(_User).filter(_User.email == "admin.demo@example.com").first():
+        _db.add(_User(email="admin.demo@example.com", password_hash=_hash(PW), name="Asha (admin)", role="admin"))
+        _db.commit()
 print("Demo data ready.")

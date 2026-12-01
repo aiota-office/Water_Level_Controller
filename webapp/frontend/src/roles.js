@@ -59,4 +59,31 @@ export const ROLES = {
   },
 };
 
+// The Admin runs the whole service. It logs in at /admin/login and is never offered on the home page (not in ROLE_ORDER).
+// Its sidebar is grouped (`group`); on phones the bottom bar shows the `mobile` pages and "More".
+ROLES.admin = {
+  label: "Admin",
+  short: "Admin",
+  tagline: "Run the whole service: people, devices, requests and settings",
+  color: "#0e7490",
+  color2: "#4f46e5",
+  nav: [
+    { to: "", label: "Dashboard", icon: "home", group: "Overview", mobile: true },
+    { to: "users", label: "People", icon: "users", group: "People", mobile: true },
+    { to: "roles", label: "Roles and access", icon: "lock", group: "People" },
+    { to: "devices", label: "Devices", icon: "chip", group: "Fleet", mobile: true },
+    { to: "map", label: "Sites map", icon: "target", group: "Fleet" },
+    { to: "stock", label: "Hardware stock", icon: "install", group: "Fleet" },
+    { to: "requests", label: "Requests", icon: "inbox", group: "Support", mobile: true },
+    { to: "alerts", label: "Alerts", icon: "alert", group: "Support" },
+    { to: "firmware", label: "Firmware", icon: "bolt", group: "Firmware" },
+    { to: "reports", label: "Reports", icon: "chart", group: "Insights" },
+    { to: "audit", label: "Audit log", icon: "clock", group: "Insights" },
+    { to: "health", label: "System health", icon: "pulse", group: "System" },
+    { to: "settings", label: "Settings", icon: "wrench", group: "System" },
+    { to: "profile", label: "Profile", icon: "user", group: "System" },
+  ],
+  more: { to: "more", label: "More", icon: "menu" },
+};
+
 export const ROLE_ORDER = ["owner", "technician", "supporter", "developer"];

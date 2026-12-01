@@ -14,14 +14,16 @@ const HINT = {
   technician: "Your account is made by the developer.",
   supporter: "Your account is made by the developer.",
   developer: "Developer account from the server's settings (ADMIN_EMAIL).",
+  admin: "Admin accounts are made by another admin, or with create_admin.py on the server.",
 };
 const WELCOME = {
   owner: "Welcome home",
   technician: "Ready for the next install?",
   supporter: "Let's solve some cases",
   developer: "Let's build something",
+  admin: "Run the whole service",
 };
-const ROLE_ICON = { owner: "home", technician: "plus", supporter: "inbox", developer: "chip" };
+const ROLE_ICON = { owner: "home", technician: "plus", supporter: "inbox", developer: "chip", admin: "shield" };
 const WAVE = "M0 50 Q150 0 300 50 T600 50 T900 50 T1200 50 V100 H0 Z";   // two repeats of one wave, so it can slide forever
 
 export default function RoleLogin({ role }) {
@@ -66,11 +68,14 @@ export default function RoleLogin({ role }) {
               <p>{r.tagline}</p>
             </div>
           </div>
-          <ul className="lg-perks" aria-label={`What the ${r.short} login opens`}>
-            {r.nav.filter((n) => n.to !== "profile").map((n, i) => (
-              <li key={n.to} style={{ "--i": i }}><Icon name={n.icon} size={16} />{n.label}</li>
-            ))}
-          </ul>
+          {/* The pages this login opens. Not for the Admin: its 13 pages made the login page far too long. */}
+          {role !== "admin" && (
+            <ul className="lg-perks" aria-label={`What the ${r.short} login opens`}>
+              {r.nav.filter((n) => n.to !== "profile").map((n, i) => (
+                <li key={n.to} style={{ "--i": i }}><Icon name={n.icon} size={16} />{n.label}</li>
+              ))}
+            </ul>
+          )}
           <svg className="lg-wave w1" viewBox="0 0 1200 100" preserveAspectRatio="none" aria-hidden="true"><path d={WAVE} /></svg>
           <svg className="lg-wave w2" viewBox="0 0 1200 100" preserveAspectRatio="none" aria-hidden="true"><path d={WAVE} /></svg>
         </aside>

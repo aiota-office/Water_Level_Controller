@@ -19,6 +19,7 @@ ALLOWED_STATUS = {
     "technician": {"in_progress", "escalated", "resolved"},
     "supporter": {"in_progress", "resolved", "open"},
     "developer": {"open", "in_progress", "escalated", "resolved"},
+    "admin": {"open", "in_progress", "escalated", "resolved"},
 }
 
 
@@ -50,7 +51,7 @@ def list_issues(response: Response, status: str | None = None, page: Page = Depe
 
 @router.post("", response_model=IssueOut, status_code=201)
 def raise_issue(
-    body: IssueCreate, user: User = Depends(require_roles("owner", "technician")), db: Session = Depends(get_db),
+    body: IssueCreate, user: User = Depends(require_roles("owner", "technician", admin=False)), db: Session = Depends(get_db),
 ):
     controller_id = None
     if body.controller_id:

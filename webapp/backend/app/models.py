@@ -7,7 +7,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
 
-ROLES = ("developer", "technician", "supporter", "owner")
+# admin runs the whole service (all four other logins, settings, audit log); it is never offered on the home page.
+ROLES = ("admin", "developer", "technician", "supporter", "owner")
 
 
 class UTCDateTime(TypeDecorator):
@@ -289,3 +290,50 @@ class FirmwareTemplate(Base):
     check_message: Mapped[str | None] = mapped_column(Text, nullable=True, default="")
     created_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, index=True)
+
+
+class AuditEvent(Base):
+    """Who changed what, and when. One row for every change made through the web app (by any login) and for every
+    login attempt. The actor is copied as it was (id, role, email), with no foreign key, so the history stays readable
+    after an account is deleted. Secrets (passwords, keys) are never written here."""
+    __tablename__ = "audit_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, index=True)
+    actor_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    actor_role: Mapped[str] = mapped_column(String(20), default="")
+    actor_name: Mapped[str] = mapped_column(String(200), default="")
+    impersonator_id: Mapped[int | None] = mapped_column(Integer, nullable=True)   # an admin viewing as this user
+    action: Mapped[str] = mapped_column(String(80))
+    target_type: Mapped[str] = mapped_column(String(20), default="", index=True)  # user / device / request / ...
+    target_id: Mapped[str] = mapped_column(String(60), default="", index=True)
+    summary: Mapped[str] = mapped_column(String(300), default="")
+    method: Mapped[str] = mapped_column(String(8), default="")
+    path: Mapped[str] = mapped_column(String(200), default="")
+    status: Mapped[int] = mapped_column(Integer, default=0)      # the HTTP answer: below 400 = done
+    ip: Mapped[str] = mapped_column(String(64), default="")
+
+
+class Announcement(Base):
+    """A message from the admin, shown as a banner to the chosen logins (all of them when `roles` is empty)."""
+    __tablename__ = "announcements"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    text: Mapped[str] = mapped_column(String(400))
+    level: Mapped[str] = mapped_column(String(10), default="info")     # info / warning / critical
+    roles: Mapped[list] = mapped_column(JSON, default=list)
+    starts_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+    ends_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_by_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+
+
+class AppSetting(Base):
+    """Settings the admin changes from the web app (home page figures, pump size for the estimates ...)."""
+    __tablename__ = "app_settings"
+
+    key: Mapped[str] = mapped_column(String(60), primary_key=True)
+    value: Mapped[dict] = mapped_column(JSON, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, onupdate=utcnow)
+    updated_by_id: Mapped[int | None] = mapped_column(Integer, nullable=True)

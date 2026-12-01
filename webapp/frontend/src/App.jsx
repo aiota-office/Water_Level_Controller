@@ -27,6 +27,22 @@ import FirmwareLibrary from "./pages/developer/FirmwareLibrary.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
 import DeveloperAnalytics from "./pages/developer/DeveloperAnalytics.jsx";
 
+import AdminDashboard from "./pages/admin/AdminDashboard.jsx";
+import AdminUsers from "./pages/admin/AdminUsers.jsx";
+import AdminUserDetail from "./pages/admin/AdminUserDetail.jsx";
+import AdminRoles from "./pages/admin/AdminRoles.jsx";
+import AdminDevices from "./pages/admin/AdminDevices.jsx";
+import AdminStock from "./pages/admin/AdminStock.jsx";
+import AdminRequests from "./pages/admin/AdminRequests.jsx";
+import AdminAlerts from "./pages/admin/AdminAlerts.jsx";
+import AdminFirmware from "./pages/admin/AdminFirmware.jsx";
+import AdminReports from "./pages/admin/AdminReports.jsx";
+import AdminAudit from "./pages/admin/AdminAudit.jsx";
+import AdminHealth from "./pages/admin/AdminHealth.jsx";
+import AdminSettings from "./pages/admin/AdminSettings.jsx";
+import AdminMore from "./pages/admin/AdminMore.jsx";
+import { ViewAsStart, ViewEnded } from "./pages/ViewAs.jsx";
+
 // Only the logged-in user's own role area opens; any other role's pages send them home.
 function Guard({ role, children }) {
   const { user, checking } = useAuth();
@@ -93,6 +109,32 @@ export default function App() {
         <Route path="profile" element={<ProfilePage />} />
         <Route path="analytics" element={<DeveloperAnalytics />} />
       </Route>
+
+      {/* Admin: runs the whole service. Map, a site and an installation record reuse the staff pages. */}
+      <Route path="/admin" element={<Guard role="admin"><RoleLayout role="admin" /></Guard>}>
+        <Route index element={<AdminDashboard />} />
+        <Route path="users" element={<AdminUsers />} />
+        <Route path="users/:userId" element={<AdminUserDetail />} />
+        <Route path="roles" element={<AdminRoles />} />
+        <Route path="devices" element={<AdminDevices />} />
+        <Route path="map" element={<SitesMap />} />
+        <Route path="site/:ownerId" element={<UserDetail />} />
+        <Route path="record/:controller" element={<InstallRecord />} />
+        <Route path="stock" element={<AdminStock />} />
+        <Route path="requests" element={<AdminRequests />} />
+        <Route path="alerts" element={<AdminAlerts />} />
+        <Route path="firmware" element={<AdminFirmware />} />
+        <Route path="reports" element={<AdminReports />} />
+        <Route path="audit" element={<AdminAudit />} />
+        <Route path="health" element={<AdminHealth />} />
+        <Route path="settings" element={<AdminSettings />} />
+        <Route path="profile" element={<ProfilePage />} />
+        <Route path="more" element={<AdminMore />} />
+      </Route>
+
+      {/* An admin's read-only "view as" tab, and the page shown when that view is over */}
+      <Route path="/view-as" element={<ViewAsStart />} />
+      <Route path="/view-ended" element={<ViewEnded />} />
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

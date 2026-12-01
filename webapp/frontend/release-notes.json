@@ -1,5 +1,32 @@
 [
   {
+    "version": "0.6.0",
+    "date": "2026-12-01",
+    "title": "Admin login",
+    "notes": [
+      "Messages from the team can now appear at the top of your pages (planned maintenance, news). Close one with the cross and it stays hidden.",
+      {
+        "text": "New Admin login that runs the whole service: a dashboard with what needs attention, every account of every role, devices, requests, alerts, firmware, reports, an audit log, system health with database backups, settings and announcements.",
+        "roles": [
+          "admin"
+        ]
+      },
+      {
+        "text": "View as: open any user's own pages in a new tab, read-only, to see exactly what they see.",
+        "roles": [
+          "admin"
+        ]
+      },
+      {
+        "text": "Admin accounts can only be seen or changed by admins.",
+        "roles": [
+          "admin",
+          "developer"
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.5.0",
     "date": "2026-11-26",
     "title": "Welcome to JALOTA",

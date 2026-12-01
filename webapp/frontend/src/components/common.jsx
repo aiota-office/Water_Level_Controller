@@ -169,7 +169,8 @@ export function IssuesPanel({ role, issues, reload, users = [], setupLink }) {
     technician: [["in_progress", "Working on it"], ["escalated", "Escalate to supporter"], ["resolved", "Resolved"]],
     supporter: [["in_progress", "Working on it"], ["resolved", "Resolved"]],
     developer: [["open", "Reopen"], ["resolved", "Resolved"]],
-  }[role];
+    admin: [["open", "Reopen"], ["in_progress", "Working on it"], ["escalated", "Escalate"], ["resolved", "Resolved"]],
+  }[role] || [];
 
   async function remove(i) {
     await api(`/api/issues/${i.id}`, { method: "DELETE" });

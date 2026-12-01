@@ -4,9 +4,24 @@ const RAW = import.meta.env && import.meta.env.VITE_API_URL;
 const BASE = RAW ? RAW.replace(/\/+$/, "") : "http://localhost:8000";
 const TOKEN_KEY = "wlc_token";        // short-lived access token, sent with every request
 const REFRESH_KEY = "wlc_refresh";    // long-lived refresh token, only used to get a new access token
+const VIEW_KEY = "wlc_view_token";    // admin "view as a user": a read-only token kept in THIS tab only (sessionStorage)
 const API_V1 = "/api/v1";
 
+// A tab opened by the admin's "View as" shows that user's pages, read-only. Its token lives in the tab's own
+// sessionStorage, so the admin's login in the other tabs is never touched.
+export function viewToken() {
+  try { return sessionStorage.getItem(VIEW_KEY); } catch { return null; }
+}
+export function isViewMode() {
+  return !!viewToken();
+}
+export function setViewToken(t) {
+  try { t ? sessionStorage.setItem(VIEW_KEY, t) : sessionStorage.removeItem(VIEW_KEY); } catch { /* storage blocked */ }
+}
+
 export function getToken() {
+  const view = viewToken();
+  if (view) return view;
   try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }
 }
 export function setToken(t) {
@@ -55,7 +70,10 @@ async function request(path, { method = "GET", body } = {}, retried = false) {
   if (token) headers.Authorization = `Bearer ${token}`;
   const res = await fetch(BASE + url, { method, headers, body: body ? JSON.stringify(body) : undefined });
   const isAuthCall = url.startsWith(API_V1 + "/auth/login") || url.startsWith(API_V1 + "/auth/refresh");
-  if (res.status === 401 && token && !retried && !isAuthCall) {
+  if (res.status === 401 && token && isViewMode()) {
+    // A "view as" tab has no refresh token: when the view ends, say so (the admin's own login is left alone)
+    window.dispatchEvent(new Event("wlc-view-ended"));
+  } else if (res.status === 401 && token && !retried && !isAuthCall) {
     // The access token ran out (or this login was ended elsewhere): try to renew it once, then repeat the request.
     const renewed = await refreshAccess();
     if (renewed) return request(path, { method, body }, true);
@@ -79,6 +97,14 @@ export async function api(path, opts) {
   const res = await request(path, opts);
   if (res.status === 204) return null;
   return res.json().catch(() => ({}));
+}
+
+// A list with its total (the X-Total-Count header), for pages that show "1–50 of 230".
+export async function apiList(path) {
+  const res = await request(path);
+  const items = await res.json().catch(() => []);
+  const total = Number(res.headers.get("X-Total-Count"));
+  return { items, total: Number.isFinite(total) && res.headers.get("X-Total-Count") !== null ? total : items.length };
 }
 
 export async function apiText(path, opts) {

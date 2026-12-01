@@ -11,6 +11,9 @@ from .security import decode_token
 _bearer = HTTPBearer(auto_error=False)
 
 
+SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
+
+
 def current_user(
     request: Request,
     creds: HTTPAuthorizationCredentials | None = Depends(_bearer),
@@ -22,15 +25,25 @@ def current_user(
     try:
         payload = decode_token(creds.credentials)
         user_id, session_id = int(payload["sub"]), int(payload["sid"])
+        admin_id = int(payload["imp"]) if payload.get("imp") is not None else None
     except Exception:
         raise expired
     session = db.get(LoginSession, session_id)
-    if session is None or session.revoked or session.user_id != user_id:
+    # The session belongs to whoever logged in: the user, or (for "view as") the admin looking at this user
+    if session is None or session.revoked or session.user_id != (admin_id if admin_id is not None else user_id):
         raise expired                       # logged out, or the password was changed: the token no longer works
+    if admin_id is not None:
+        admin = db.get(User, admin_id)
+        if admin is None or not admin.is_active or admin.role != "admin":
+            raise expired
+        if request.method not in SAFE_METHODS:
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "This is a read-only view: you can look, but not change anything.")
+        request.state.impersonator_id = admin_id
     user = db.get(User, user_id)
     if user is None or not user.is_active:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Account not found or disabled")
     request.state.session_id = session_id
+    request.state.user = user               # the audit log reads who did it from here
     return user
 
 
@@ -64,9 +77,11 @@ def paginate(db: Session, q, page: Page, response: Response):
     return db.scalars(q.limit(page.limit).offset(page.offset)).all()
 
 
-def require_roles(*roles: str):
+def require_roles(*roles: str, admin: bool = True):
+    """Only these roles. The admin may do everything staff can do (admin=True); pass admin=False for the few things
+    that only make sense for the user themself (an owner raising their own help request ...)."""
     def checker(user: User = Depends(current_user)) -> User:
-        if user.role not in roles:
+        if user.role not in roles and not (admin and user.role == "admin"):
             raise HTTPException(status.HTTP_403_FORBIDDEN, "Your role cannot do this")
         return user
 
@@ -75,7 +90,7 @@ def require_roles(*roles: str):
 
 def visible_devices_query(user: User):
     """Devices a user may see.
-    developer / supporter: all. technician: devices they installed or of owners they created.
+    admin / developer / supporter: all. technician: devices they installed or of owners they created.
     owner: their own devices."""
     q = select(Device)
     if user.role == "owner":
