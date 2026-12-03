@@ -7,6 +7,7 @@ import { Msg, PageHead, attempt, fmtTime, useLoad } from "../../components/commo
 import UserCards from "./UserCards.jsx";
 import ConfirmButton from "../../components/ConfirmButton.jsx";
 import Icon from "../../components/Icon.jsx";
+import { Pager, usePaged } from "../../components/Pager.jsx";
 
 export default function UsersPage() {
   const { user } = useAuth();
@@ -18,6 +19,8 @@ export default function UsersPage() {
   const s = q.trim().toLowerCase();
   const shown = owners?.filter((o) => !s || `${o.name} ${o.email} ${o.phone} ${o.address}`.toLowerCase().includes(s)
     || devices?.some((d) => d.owner_id === o.id && d.device_id.toLowerCase().includes(s)));
+  const pg = usePaged(shown);                      // 10 users a page
+  useEffect(() => { pg.setPage(1); }, [s]);        // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="stack">
@@ -32,13 +35,13 @@ export default function UsersPage() {
           <button className={view === "table" ? "active" : ""} onClick={() => setView("table")}>Table</button>
         </div>
       </div>
-      {view === "cards" ? <UserCards owners={shown} devices={devices} emptyText={s ? "No match." : undefined} /> : (
+      {view === "cards" ? <UserCards owners={shown && pg.pageRows} devices={devices} emptyText={s ? "No match." : undefined} /> : (
         <section className="card table-scroll">
           {!shown ? <div className="muted">Loading…</div> : (
             <table>
               <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Devices</th><th>Created</th><th /></tr></thead>
               <tbody>
-                {shown.map((o) => (
+                {pg.pageRows.map((o) => (
                   <tr key={o.id} className={o.is_active ? "" : "disabled"}>
                     <td>{o.name || "—"}</td><td>{o.email}</td><td>{o.phone || "—"}</td>
                     <td>{devices ? devices.filter((d) => d.owner_id === o.id).length : "—"}</td>
@@ -55,6 +58,7 @@ export default function UsersPage() {
           )}
         </section>
       )}
+      <Pager p={pg} noun="users" />
     </div>
   );
 }

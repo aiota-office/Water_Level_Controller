@@ -2,6 +2,7 @@
 import { Link } from "react-router-dom";
 import { PageHead, fmtTime, useLoad } from "../../components/common.jsx";
 import { CsvButton, Empty, Kpi, ago } from "./kit.jsx";
+import { Paged } from "../../components/Pager.jsx";
 
 const KIND = { motor: "Motor controllers", sensor: "Sensors" };
 
@@ -31,26 +32,30 @@ export default function AdminStock() {
         <section className="card table-scroll">
           <h2>In stock</h2>
           {!s.in_stock.length ? <Empty>Nothing in stock.</Empty> : (
-            <table className="admin-table">
+            <Paged rows={s.in_stock} noun="devices">{(rows) => (
+<table className="admin-table">
               <thead><tr><th>Device</th><th>Firmware</th><th>Programmed</th></tr></thead>
-              <tbody>{s.in_stock.map((d) => (
+              <tbody>{rows.map((d) => (
                 <tr key={d.device_id}><td><span className="mono">{d.device_id}</span><div className="cell-sub">{d.kind === "motor" ? "Controller" : "Sensor"}</div></td>
                   <td>{d.fw_version || "—"}</td><td>{fmtTime(d.programmed_at)}{d.programmed_by && <div className="cell-sub">by {d.programmed_by}</div>}</td></tr>
               ))}</tbody>
             </table>
+)}</Paged>
           )}
         </section>
         <section className="card table-scroll">
           <h2>Installed but quiet</h2>
           {!s.quiet.length ? <Empty>Every installed device reported in the last week.</Empty> : (
-            <table className="admin-table">
+            <Paged rows={s.quiet} noun="devices">{(rows) => (
+<table className="admin-table">
               <thead><tr><th>Device</th><th>Owner</th><th>Last seen</th></tr></thead>
-              <tbody>{s.quiet.map((d) => (
+              <tbody>{rows.map((d) => (
                 <tr key={d.device_id}><td><Link to={`/admin/devices?q=${d.device_id}`} className="mono">{d.device_id}</Link>
                   <div className="cell-sub">{d.technician && `Technician ${d.technician}`}</div></td>
                   <td>{d.owner}</td><td>{ago(d.last_seen)}</td></tr>
               ))}</tbody>
             </table>
+)}</Paged>
           )}
         </section>
       </div>

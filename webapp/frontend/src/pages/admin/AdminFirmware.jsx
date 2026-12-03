@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { PageHead, fmtTime, useLoad } from "../../components/common.jsx";
 import { CsvButton, Empty, Kpi, StatusDot } from "./kit.jsx";
 import RolloutPanel from "../../components/RolloutPanel.jsx";
+import { Paged } from "../../components/Pager.jsx";
 
 const KIND = { motor: "Motor controller", sensor: "Sensor" };
 const STEP = { sent: "sent", ota_sent: "sent", received: "received", downloading: "downloading", installed: "installed",
@@ -33,25 +34,29 @@ export default function AdminFirmware() {
         <section className="card table-scroll">
           <h2>Versions in the field</h2>
           {!f.versions.length ? <Empty>No devices yet.</Empty> : (
-            <table className="admin-table">
+            <Paged rows={f.versions} noun="versions">{(rows) => (
+<table className="admin-table">
               <thead><tr><th>Type</th><th>Version</th><th>Devices</th></tr></thead>
-              <tbody>{f.versions.map((v) => (
+              <tbody>{rows.map((v) => (
                 <tr key={`${v.kind}-${v.version}`}><td>{KIND[v.kind] || v.kind}</td>
                   <td>{v.version}{v.current && <span className="pill pill-ok">current</span>}</td><td>{v.count}</td></tr>
               ))}</tbody>
             </table>
+)}</Paged>
           )}
         </section>
         <section className="card table-scroll">
           <h2>Still on an older version</h2>
           {!f.behind.length ? <Empty>Every device runs the current version.</Empty> : (
-            <table className="admin-table">
+            <Paged rows={f.behind} noun="devices">{(rows) => (
+<table className="admin-table">
               <thead><tr><th>Device</th><th>Running</th><th>Status</th></tr></thead>
-              <tbody>{f.behind.map((d) => (
+              <tbody>{rows.map((d) => (
                 <tr key={d.device_id}><td><Link to={`/admin/devices?q=${d.device_id}`} className="mono">{d.device_id}</Link><div className="cell-sub">{d.owner || "in stock"}</div></td>
                   <td>{d.fw_version}</td><td><StatusDot ok={d.online} /></td></tr>
               ))}</tbody>
             </table>
+)}</Paged>
           )}
           {f.behind_total > f.behind.length && <p className="muted small">Showing {f.behind.length} of {f.behind_total}.</p>}
         </section>
@@ -60,9 +65,10 @@ export default function AdminFirmware() {
       <section className="card table-scroll">
         <h2>Recent builds and updates</h2>
         {!f.builds.length ? <Empty>No builds yet.</Empty> : (
-          <table className="admin-table">
+          <Paged rows={f.builds} noun="builds">{(rows) => (
+<table className="admin-table">
             <thead><tr><th>When</th><th>Device</th><th>Version</th><th>Result</th><th>By</th></tr></thead>
-            <tbody>{f.builds.map((b) => (
+            <tbody>{rows.map((b) => (
               <tr key={b.id} className={b.problem ? "row-bad" : ""}>
                 <td>{fmtTime(b.updated_at)}</td><td className="mono">{b.device_id}</td><td>{b.fw_version || "—"}</td>
                 <td>{b.status.replace(/_/g, " ")}{b.ota_step && <span className="muted small"> · over Wi-Fi: {STEP[b.ota_step] || b.ota_step}</span>}</td>
@@ -70,6 +76,7 @@ export default function AdminFirmware() {
               </tr>
             ))}</tbody>
           </table>
+)}</Paged>
         )}
       </section>
     </div>

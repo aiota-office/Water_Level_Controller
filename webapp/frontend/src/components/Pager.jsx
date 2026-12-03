@@ -58,3 +58,9 @@ export function Pager({ p, noun = "" }) {
     </div>
   );
 }
+
+// A list that shows 10 rows at a time: <Paged rows={rows} noun="devices">{(pageRows) => <table>…</table>}</Paged>
+export function Paged({ rows, noun = "", children }) {
+  const p = usePaged(rows);
+  return <>{children(p.pageRows)}<Pager p={p} noun={noun} /></>;
+}

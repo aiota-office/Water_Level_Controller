@@ -7,6 +7,7 @@ import { Msg, PageHead, fmtTime, useLoad } from "../../components/common.jsx";
 import CodeEditor from "../../components/dev/CodeEditor.jsx";
 import Icon from "../../components/Icon.jsx";
 import ConfirmButton from "../../components/ConfirmButton.jsx";
+import { Paged } from "../../components/Pager.jsx";
 
 const KINDS = {
   sensor: { label: "Sensor node", prefix: "SN-", file: "sensor_node.ino" },
@@ -135,8 +136,9 @@ export default function FirmwareLibrary() {
       <section className="card">
         <h2>Version history</h2>
         {!list ? <div className="muted">Loading…</div> : (
-          <ol className="lib-history">
-            {versions.map((t) => (
+          <Paged rows={versions} noun="versions">{(rows) => (
+<ol className="lib-history">
+            {rows.map((t) => (
               <li key={t.id} className={t.is_active ? "is-active" : ""}>
                 <span className="lib-dot" />
                 <div className="lib-row">
@@ -172,6 +174,7 @@ export default function FirmwareLibrary() {
               </li>
             ))}
           </ol>
+)}</Paged>
         )}
       </section>
 

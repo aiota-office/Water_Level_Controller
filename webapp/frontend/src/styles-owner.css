@@ -286,3 +286,9 @@ button.ms-switch:disabled { opacity: 0.55; }
 .alert-banner > svg { margin-top: 2px; }
 .alert-sent { margin-top: 2px; }
 .page-head { margin-bottom: 0; }
+
+/* small note under the motor state: Manual or Auto */
+.ms-mode { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; color: var(--muted); }
+.ms-mode i { width: 7px; height: 7px; border-radius: 50%; background: var(--brand); }
+.ms-mode.is-manual { color: var(--warn); } .ms-mode.is-manual i { background: var(--warn); }
+.ms-mode.is-fault { color: var(--danger); } .ms-mode.is-fault i { background: var(--danger); }

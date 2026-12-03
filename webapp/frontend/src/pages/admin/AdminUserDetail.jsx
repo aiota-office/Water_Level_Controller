@@ -9,6 +9,7 @@ import { Msg, attempt, fmtTime, useLoad } from "../../components/common.jsx";
 import Icon from "../../components/Icon.jsx";
 import { ROLES } from "../../roles.js";
 import { Empty, RoleBadge, StatusDot, ago } from "./kit.jsx";
+import { Paged } from "../../components/Pager.jsx";
 
 const STAFF = ["admin", "developer", "technician", "supporter"];
 const STATUS = { open: "Open", in_progress: "In progress", escalated: "Escalated", resolved: "Resolved" };
@@ -135,26 +136,30 @@ export default function AdminUserDetail() {
         <section className="card table-scroll">
           <h2>Devices</h2>
           {!d.devices.length ? <Empty>No devices.</Empty> : (
-            <table className="admin-table">
+            <Paged rows={d.devices} noun="devices">{(rows) => (
+<table className="admin-table">
               <thead><tr><th>Device</th><th>Status</th><th>Firmware</th><th>Last seen</th></tr></thead>
-              <tbody>{d.devices.map((x) => (
+              <tbody>{rows.map((x) => (
                 <tr key={x.device_id}>
                   <td><Link to={`/admin/devices?q=${x.device_id}`}>{x.device_id}</Link><div className="cell-sub">{x.kind === "motor" ? "Controller" : "Sensor"}{x.location && ` · ${x.location}`}</div></td>
                   <td><StatusDot ok={x.online} /></td><td>{x.fw_version || "—"}</td><td>{ago(x.last_seen)}</td>
                 </tr>))}
               </tbody>
             </table>
+)}</Paged>
           )}
         </section>
         <section className="card">
           <h2>Requests</h2>
           {!d.requests.length ? <Empty>No requests.</Empty> : (
-            <ul className="plain-list">
-              {d.requests.map((r) => (
+            <Paged rows={d.requests} noun="requests">{(rows) => (
+<ul className="plain-list">
+              {rows.map((r) => (
                 <li key={r.id}><Link to={`/admin/requests?open=${r.id}`}>#{r.id} {r.title}</Link>
                   <span className={`pill pill-${r.status}`}>{STATUS[r.status]}</span><span className="muted small">{fmtTime(r.created_at)}</span></li>
               ))}
             </ul>
+)}</Paged>
           )}
         </section>
       </div>
@@ -163,12 +168,14 @@ export default function AdminUserDetail() {
         <section className="card table-scroll">
           <h2>Logins</h2>
           {!d.sessions.length ? <Empty>Never logged in.</Empty> : (
-            <table className="admin-table">
+            <Paged rows={d.sessions} noun="logins">{(rows) => (
+<table className="admin-table">
               <thead><tr><th>Started</th><th>Last used</th><th>Status</th></tr></thead>
-              <tbody>{d.sessions.map((s) => (
+              <tbody>{rows.map((s) => (
                 <tr key={s.id}><td>{fmtTime(s.created_at)}</td><td>{ago(s.last_used_at)}</td><td>{s.active ? <span className="dot on">Active</span> : <span className="dot off">Ended</span>}</td></tr>
               ))}</tbody>
             </table>
+)}</Paged>
           )}
         </section>
         <section className="card">
@@ -187,9 +194,10 @@ export default function AdminUserDetail() {
       <section className="card table-scroll">
         <div className="card-head"><h2>History</h2><Link to={`/admin/audit?actor_id=${u.id}`}>Everything they did</Link></div>
         {!d.history.length ? <Empty>Nothing recorded yet.</Empty> : (
-          <table className="admin-table">
+          <Paged rows={d.history} noun="entries">{(rows) => (
+<table className="admin-table">
             <thead><tr><th>When</th><th>Who</th><th>What</th><th>Result</th></tr></thead>
-            <tbody>{d.history.map((e) => (
+            <tbody>{rows.map((e) => (
               <tr key={e.id}>
                 <td>{fmtTime(e.at)}</td><td>{e.actor_name || "—"}{e.actor_role && <> <RoleBadge role={e.actor_role} /></>}</td>
                 <td><div className="cell-main">{e.action}</div>{e.summary && <div className="cell-sub">{e.summary}</div>}</td>
@@ -197,6 +205,7 @@ export default function AdminUserDetail() {
               </tr>
             ))}</tbody>
           </table>
+)}</Paged>
         )}
       </section>
     </div>

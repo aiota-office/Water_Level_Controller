@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api.js";
 import ConfirmButton from "./ConfirmButton.jsx";
+import { Pager, usePaged } from "./Pager.jsx";
 
 // Load data from the API, optionally refreshing every `everyMs`.
 export function useLoad(path, everyMs = 0) {
@@ -163,6 +164,7 @@ const STATUS_LABEL = { open: "Open", in_progress: "In progress", escalated: "Esc
 export function IssuesPanel({ role, issues, reload, users = [], setupLink }) {
   const [msg, setMsg] = useState(null);
   const [notes, setNotes] = useState({});
+  const paged = usePaged(issues);                 // 10 requests a page
   const nameOf = (id) => users.find((u) => u.id === id)?.name || users.find((u) => u.id === id)?.email || `User #${id}`;
   const actions = {
     owner: [["resolved", "Close"]],
@@ -195,7 +197,7 @@ export function IssuesPanel({ role, issues, reload, users = [], setupLink }) {
   return (
     <div className="issues">
       <Msg msg={msg} />
-      {issues.map((i) => (
+      {paged.pageRows.map((i) => (
         <div className={`issue status-${i.status}`} key={i.id}>
           <div className="issue-head">
             <strong>#{i.id} {i.title}</strong>
@@ -225,6 +227,7 @@ export function IssuesPanel({ role, issues, reload, users = [], setupLink }) {
           </div>
         </div>
       ))}
+      <Pager p={paged} noun="requests" />
     </div>
   );
 }

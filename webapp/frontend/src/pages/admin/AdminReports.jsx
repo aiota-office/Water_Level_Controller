@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { BarChart, PageHead, RangeTabs, useLoad } from "../../components/common.jsx";
 import { CsvButton, Kpi, hoursText } from "./kit.jsx";
+import { Paged } from "../../components/Pager.jsx";
 
 const month = (m) => new Date(`${m}-01`).toLocaleDateString([], { month: "short", year: "2-digit" });
 const n = (v) => (v == null ? "—" : Number(v).toLocaleString("en-IN"));
@@ -61,14 +62,16 @@ export default function AdminReports() {
                 ["Avg hours to solve", (t) => t.avg_resolve_hours ?? ""], ["Active", (t) => (t.active ? "yes" : "no")]]} />
             </div>
             {!r.per_technician.length ? <div className="muted">No technicians yet.</div> : (
-              <table className="admin-table num">
+              <Paged rows={r.per_technician} noun="technicians">{(rows) => (
+<table className="admin-table num">
                 <thead><tr><th>Technician</th><th>Owners</th><th>Installed</th><th>Open requests</th><th>Escalated</th><th>Avg to solve</th></tr></thead>
-                <tbody>{r.per_technician.map((t) => (
+                <tbody>{rows.map((t) => (
                   <tr key={t.technician_id} className={t.active ? "" : "disabled"}>
                     <td><Link to={`/admin/users/${t.technician_id}`}>{t.technician}</Link></td><td>{t.owners}</td><td>{t.installations}</td>
                     <td>{t.open_requests}</td><td>{t.escalated}</td><td>{hoursText(t.avg_resolve_hours)}</td></tr>
                 ))}</tbody>
               </table>
+)}</Paged>
             )}
           </section>
         </>

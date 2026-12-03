@@ -5,9 +5,11 @@ import * as THREE from "three";
 import { ROLES } from "../../roles.js";
 import { Safe3D } from "../three/SiteScene.jsx";
 import {
-  Board, Bubble, CheckMark, ClockProp, ControllerBox, FirmwareBlock, Floor, Laptop, Motor, Person, Pipe,
-  QueueCards, Router, SceneSky, SensorNode, Spot, Stand, Tank,
+  Board, Bubble, CheckMark, ClockProp, FirmwareBlock, Floor, Laptop, Person,
+  QueueCards, Router, SceneSky, Spot,
 } from "../three/parts.jsx";
+import RealisticSite from "../three/site/RealisticSite.jsx";
+import { Reflections } from "../three/site/Surroundings.jsx";
 
 // ---------- steps for each login ----------
 const TOURS = {
@@ -36,7 +38,7 @@ const TOURS = {
   ],
   owner: [
     { title: "Your tanks, live", text: "The 3D tanks show the live water level in %. The overhead tank fills and empties as water is pumped and used.", focus: ["ohTank"], cam: [2.4, 3.6, 5.8], look: [2.3, 2.4, 0], s: { cycle: true } },
-    { title: "Motor ON / OFF", text: "The 3D motor shows if it's running and for how long. Use the ON and OFF buttons to switch it.", focus: ["motor"], cam: [0.4, 2, 3.6], look: [0, 0.4, 0.7], s: { motor: true, oh: 60 } },
+    { title: "Motor ON / OFF", text: "The 3D motor shows if it's running and for how long. Use the ON / OFF switch at the top right of the motor card.", focus: ["motor"], cam: [0.4, 2, 3.6], look: [0, 0.4, 0.7], s: { motor: true, oh: 60 } },
     { title: "Set a schedule", text: "Pick a time to turn the motor ON and a time to turn it OFF. Up to 4 schedules.", focus: ["clock"], cam: [-3, 2.2, 4.4], look: [-3.6, 0.7, 1.6], s: { clock: true } },
     { title: "Tank full: motor stops", text: "The motor always stops when the overhead tank is full, whatever the schedule or button says.", focus: ["ohTank"], cam: [2.4, 3.6, 5.8], look: [2.3, 2.4, 0], s: { oh: 100 } },
     { title: "Ground tank low: motor waits", text: "If the ground tank is below its minimum, the motor will not run, to protect the pump.", focus: ["gTank"], cam: [-1.8, 2.4, 4.6], look: [-2.4, 0.6, 0], s: { g: 8 } },
@@ -69,27 +71,68 @@ function useCycle(on) {
   return v;
 }
 
-function Site({ s, f, color, x = 0, scale = 1 }) {
+// Where the camera goes for each thing a step can point at. The owner, technician and supporter helps all use the same
+// realistic site as the 3D view (apartment block, roof tank, underground tank, pump set, control panel), so what you
+// learn in Help is what you see on the dashboard. Props (people, laptop, router...) stand on the lawn at the left.
+const PX = -11.2;                                                   // the "workbench" area on the lawn
+const WIDE = { cam: [3.2, 6.2, 17.5], look: [-0.7, 3.3, 0] };
+const AT = {
+  ohTank: { cam: [6.8, 8.6, 9.5], look: [3.2, 7.5, -0.8], mark: [3.2, 7.7, -0.8], r: 1.5 },
+  gTank: { cam: [-4.2, 1.2, 8], look: [-5.9, -1.2, 1], mark: [-5.9, -1.3, 1.9], r: 1.9 },
+  motor: { cam: [0.4, 2.8, 6], look: [-1.5, 0.9, 0.7], mark: [-1.55, 0.95, 0.7], r: 1.0 },
+  ctrl: { cam: [4.6, 2.2, 5.6], look: [4.6, 0.8, 1.5], mark: [4.6, 0.75, 1.7], r: 0.8 },
+  site: WIDE,
+  person: { cam: [-9.5, 2.2, 6.2], look: [PX - 1.2, 0.8, 1], mark: null },
+  tech: { cam: [-9.5, 2.2, 6.2], look: [PX - 1.2, 0.8, 1], mark: null },
+  laptop: { cam: [-8.6, 2.4, 6], look: [PX + 0.4, 0.5, 1.1], mark: null },
+  router: { cam: [-7.6, 2.4, 6], look: [PX + 1.8, 0.5, 1.2], mark: null },
+  clock: { cam: [-9.2, 2.2, 6.2], look: [PX - 1.2, 0.8, 1], mark: null },
+  bubble: { cam: [-7.2, 2.6, 6.6], look: [PX + 0.3, 0.9, 1.2], mark: null },
+  queue: { cam: [-9.5, 2.2, 6.2], look: [PX - 1.2, 0.6, 1], mark: null },
+  check: { cam: [-8.4, 2.4, 6], look: [PX + 0.6, 0.8, 1.2], mark: null },
+};
+// the camera for a step: the developer's tour is authored by hand, the others follow what the step points at
+function aim(role, step) {
+  if (role === "developer") return { cam: step.cam, look: step.look };
+  const sites = step.focus.filter((k) => AT[k] && AT[k].mark);
+  const props = step.focus.filter((k) => AT[k] && !AT[k].mark);
+  if (sites.length > 1 || (sites.length && props.length)) return WIDE;
+  if (props.length > 1) return { cam: [-7.6, 2.8, 6.6], look: [PX + 0.6, 0.6, 1.1] };
+  return AT[step.focus[0]] || WIDE;
+}
+
+// a pulsing ring that faces the camera, around whatever the step is about
+function Beacon({ active, color, at, r }) {
+  const g = useRef(), m = useRef(), m2 = useRef();
+  useFrame(({ clock, camera }) => {
+    if (!g.current) return;
+    g.current.quaternion.copy(camera.quaternion);
+    const t = clock.getElapsedTime();
+    const k = active ? 1 + Math.sin(t * 3) * 0.06 : 0.0001;
+    g.current.scale.lerp(new THREE.Vector3(k, k, k), 0.12);
+    if (m.current) m.current.opacity = active ? 0.95 : 0;
+    if (m2.current) m2.current.opacity = active ? 0.12 + Math.sin(t * 3) * 0.05 : 0;
+  });
+  return (
+    <group position={at}>
+      <group ref={g}>
+        <mesh renderOrder={20}><torusGeometry args={[r, 0.045, 12, 72]} /><meshBasicMaterial ref={m} color={color} transparent depthTest={false} /></mesh>
+        <mesh renderOrder={19}><circleGeometry args={[r, 48]} /><meshBasicMaterial ref={m2} color={color} transparent depthTest={false} /></mesh>
+      </group>
+    </group>
+  );
+}
+
+// Overhead level that rises and falls by itself (owner step 1)
+function Site({ s, f, color }) {
   const cycled = useCycle(!!s.cycle);
   const oh = s.cycle ? cycled : s.oh ?? 45;
-  const g = s.g ?? 75;
+  const big = typeof window !== "undefined" && window.innerWidth >= 760;
   return (
-    <group position-x={x} scale={scale}>
-      <Spot active={f("gTank")} color={color} radius={1.1} position={[-2.4, 0, 0]}>
-        <Tank radius={0.8} height={1.2} level={g} low={20} />
-        <SensorNode position-y={1.28} />
-      </Spot>
-      <Spot active={f("motor")} color={color} radius={0.9} position={[0, 0, 0.7]}>
-        <Motor on={!!s.motor} />
-      </Spot>
-      <Spot active={f("ohTank")} color={color} radius={1.1} position={[2.3, 0, 0]}>
-        <Stand height={1.9} />
-        <Tank position-y={1.94} radius={0.7} height={1.3} level={oh} low={30} high={95} />
-        <SensorNode position-y={3.32} />
-      </Spot>
-      <Pipe flowing={!!s.motor} points={[[-1.9, 0.25, 0.3], [-1, 0.2, 0.7], [-0.4, 0.36, 0.7], [0.66, 0.36, 0.7]]} />
-      <Pipe flowing={!!s.motor} points={[[0.38, 0.72, 0.7], [0.4, 1.2, 0.7], [1.3, 3.6, 0.5], [2.1, 3.6, 0.1], [2.1, 3.0, 0.1]]} />
-    </group>
+    <>
+      <RealisticSite overhead={oh} ground={s.g ?? 75} motorOn={!!s.motor} low={30} high={95} gmin={20} shadows={big} />
+      {["ohTank", "gTank", "motor", "ctrl"].map((k) => <Beacon key={k} active={f(k)} color={color} at={AT[k].mark} r={AT[k].r} />)}
+    </>
   );
 }
 
@@ -101,6 +144,8 @@ function Stage({ role, step }) {
   if (role === "developer") {
     return (
       <>
+        <Reflections />
+        <mesh position={[0, -0.06, 0]} receiveShadow><boxGeometry args={[9.5, 0.1, 4.2]} /><meshStandardMaterial color="#8a6a48" roughness={0.65} /></mesh>
         <Spot active={f("types")} color={color} radius={1.3} position={[-2.2, 0, 0]}>
           <Board position={[0, 0, 0.6]} color="#1f7a4a" />
           <Board position={[0, 0, -0.6]} color="#2d5fa8" />
@@ -112,47 +157,40 @@ function Stage({ role, step }) {
         <Spot active={f("pcb")} color={color} radius={0.8} position={[2.4, 0, 0]}>
           <Board glow={!!s.glow} color="#2d5fa8" />
         </Spot>
-        <Pipe flowing={!!s.flash} color="#3a4652" radius={0.03} points={[[0.6, 0.05, 0.2], [1.2, 0.02, 0.5], [1.95, 0.05, 0.1]]} />
         <Spot active={f("done")} color={color} radius={0.7} position={[2.4, 0, -1.3]}>
           <CheckMark shown={!!s.saved} />
         </Spot>
       </>
     );
   }
-  if (role === "technician") {
-    return (
-      <>
-        <Spot active={f("person")} color={color} radius={0.6} position={[-3.6, 0, 1.2]}><Person color={color} /></Spot>
-        <Site s={s} f={f} color={color} />
-        <Spot active={f("ctrl")} color={color} radius={0.7} position={[0.9, 0, 1.6]}>
-          <ControllerBox relay1={!!s.relay1} />
-        </Spot>
-        <Spot active={f("laptop")} color={color} radius={0.8} position={[-0.9, 0, 2.4]}><Laptop screenText={!!s.waves} /></Spot>
-        <Spot active={f("router")} color={color} radius={0.6} position={[2.2, 0, 2.4]}><Router waves={!!s.waves} /></Spot>
-      </>
-    );
-  }
-  if (role === "supporter") {
-    return (
-      <>
-        <Spot active={f("tech")} color="#22a55b" radius={0.6} position={[-4, 0, 0.4]}><Person color="#22a55b" /></Spot>
-        <Spot active={f("queue")} color={color} radius={0.9} position={[-2.4, 0, 0]}><QueueCards incoming={!!s.incoming} /></Spot>
-        <Spot active={f("site")} color={color} radius={2.4} position={[2.4, 0, 0]}>
-          <Site s={s} f={() => false} color={color} scale={0.6} />
-        </Spot>
-        <Spot active={f("ctrl")} color={color} radius={0.7} position={[1, 0, 1.4]}><ControllerBox relay1={!!s.relay1} /></Spot>
-        <Spot active={f("check")} color={color} radius={0.7} position={[-1, 0, 1.6]}><CheckMark shown={!!s.check} /></Spot>
-      </>
-    );
-  }
+  // the three site roles: the realistic site, plus props on the lawn at the left
+  const lawn = (x, z = 1) => [PX + x, 0.02, z];
   return (
     <>
       <Site s={s} f={f} color={color} />
-      <Spot active={f("clock")} color={color} radius={0.7} position={[-3.6, 0, 1.6]}><ClockProp spinning={!!s.clock} /></Spot>
-      <Spot active={f("bubble")} color={color} radius={0.7} position={[3.6, 0, 2]}>
-        <Person color={color} />
-        <Bubble position={[0.5, 0.6, 0]} />
-      </Spot>
+      {role === "technician" && (
+        <>
+          <Spot active={f("person")} color={color} radius={0.6} position={lawn(-1.6)}><Person color={color} /></Spot>
+          <Spot active={f("laptop")} color={color} radius={0.8} position={lawn(0.4, 1.2)}><Laptop screenText={!!s.waves} /></Spot>
+          <Spot active={f("router")} color={color} radius={0.6} position={lawn(1.9, 1.3)}><Router waves={!!s.waves} /></Spot>
+        </>
+      )}
+      {role === "supporter" && (
+        <>
+          <Spot active={f("tech")} color="#22a55b" radius={0.6} position={lawn(-1.8)}><Person color="#22a55b" /></Spot>
+          <Spot active={f("queue")} color={color} radius={0.9} position={lawn(0, 1)}><QueueCards incoming={!!s.incoming} /></Spot>
+          <Spot active={f("check")} color={color} radius={0.7} position={lawn(1.9, 1.2)}><CheckMark shown={!!s.check} /></Spot>
+        </>
+      )}
+      {role === "owner" && (
+        <>
+          <Spot active={f("clock")} color={color} radius={0.7} position={lawn(-1.2, 1.2)}><ClockProp spinning={!!s.clock} /></Spot>
+          <Spot active={f("bubble")} color={color} radius={0.7} position={lawn(1.2, 1.3)}>
+            <Person color={color} />
+            <Bubble position={[0.5, 0.6, 0]} />
+          </Spot>
+        </>
+      )}
     </>
   );
 }
@@ -162,6 +200,7 @@ export default function HelpTour({ role, onClose }) {
   const [i, setI] = useState(0);
   const step = steps[i];
   const last = i === steps.length - 1;
+  const big = typeof window !== "undefined" && window.innerWidth >= 760;
 
   useEffect(() => {
     const onKey = (e) => {
@@ -178,14 +217,19 @@ export default function HelpTour({ role, onClose }) {
       <div className="tour" style={{ "--role": ROLES[role].color }}>
         <div className="tour-scene">
           <Safe3D fallback={<div className="tour-fallback">3D isn't available in this browser. The steps below still explain each part.</div>}>
-            <Canvas camera={{ position: step.cam, fov: 45 }} dpr={[1, 2]}>
-              <SceneSky />
-              <hemisphereLight args={["#cfe8ff", "#1b2b38", 0.75]} />
-              <directionalLight position={[4, 8, 5]} intensity={1.4} />
-              <ambientLight intensity={0.25} />
-              <Floor size={16} />
+            <Canvas camera={{ position: aim(role, step).cam, fov: role === "developer" ? 45 : 34, near: 0.5, far: 400 }} dpr={[1, 1.75]}
+              shadows={big ? "soft" : false} onCreated={({ gl }) => { gl.toneMappingExposure = 1.05; }}>
+              {role === "developer" ? (
+                <>
+                  <SceneSky />
+                  <hemisphereLight args={["#cfe8ff", "#1b2b38", 0.75]} />
+                  <directionalLight position={[4, 8, 5]} intensity={1.6} castShadow={big} />
+                  <ambientLight intensity={0.25} />
+                  <Floor size={16} />
+                </>
+              ) : null}
               <Stage role={role} step={step} />
-              <CameraRig cam={step.cam} look={step.look} />
+              <CameraRig cam={aim(role, step).cam} look={aim(role, step).look} />
             </Canvas>
           </Safe3D>
           <button className="tour-close" onClick={onClose} aria-label="Close help">✕</button>

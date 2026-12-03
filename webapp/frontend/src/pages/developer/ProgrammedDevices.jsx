@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../../api.js";
 import { PageHead, Tiles, fmtTime, useLoad } from "../../components/common.jsx";
@@ -112,6 +112,8 @@ export default function ProgrammedDevices() {
   const nav = useNavigate();
   const s = q.trim().toLowerCase();
   const shown = devices?.filter((d) => !s || `${d.device_id} ${d.owner || ""} ${d.owner_email || ""}`.toLowerCase().includes(s));
+  const devPages = usePaged(shown);                        // 10 boards a page
+  useEffect(() => { devPages.setPage(1); }, [s]);          // eslint-disable-line react-hooks/exhaustive-deps
   const unassigned = devices?.filter((d) => !d.owner_id).length;
   const ready = shown?.filter((d) => d.kind === "motor" && !otaBlock(d)) || [];
   const chosen = (devices || []).filter((d) => picked.has(d.device_id));
@@ -168,7 +170,7 @@ export default function ProgrammedDevices() {
             <table>
               <thead><tr><th /><th>Device ID</th><th>Type</th><th>Firmware</th><th>Programmed</th><th>User</th><th /></tr></thead>
               <tbody>
-                {shown.map((d) => (
+                {devPages.pageRows.map((d) => (
                   <tr key={d.device_id}>
                     <td>{d.kind === "motor" && (
                       <input type="checkbox" aria-label={`Choose ${d.device_id}`} checked={picked.has(d.device_id)} disabled={!!otaBlock(d) && !picked.has(d.device_id)}
@@ -196,6 +198,7 @@ export default function ProgrammedDevices() {
             </table>
           </div>
         )}
+        <Pager p={devPages} noun="boards" />
         {devices?.some((d) => d.owner_id) && (
           <p className="muted small">A board that belongs to a user can't be deleted here, so the user's readings aren't lost by accident. Re-flash works for any board. To free one for a new installation, a technician deletes it from that user (Technician login → My users → the user → Delete), or deletes the user; the board then shows here as “Programmed — not assigned”.</p>
         )}

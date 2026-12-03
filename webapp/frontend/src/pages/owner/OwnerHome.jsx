@@ -351,6 +351,9 @@ function LiveSite({ deviceId }) {
             <div>
               <div className="motor-state">{motor.on ? t("Motor running") : t("Motor off")}</div>
               <div className="muted small">{motor.on && runFor != null ? t("Running for {time}", { time: clock(runFor) }) : motor.on ? t("Running") : motor.last_event || motor.reason || t("Waiting for the next start")}</div>
+              <div className={`ms-mode is-${motor.fault ? "fault" : mode.cls === "manual" || mode.cls === "paused" ? "manual" : "auto"}`}>
+                <i />{motor.fault ? t("Fault") : mode.cls === "manual" || mode.cls === "paused" ? t("Manual mode") : t("Auto mode")}
+              </div>
             </div>
             <button type="button" role="switch" aria-checked={switchOn} className={`ms-switch ${switchOn ? "is-on" : ""}`}
               onClick={() => press(switchOn ? "MOTOR OFF" : "MOTOR ON")} disabled={!canControl}
