@@ -311,6 +311,10 @@ function LiveSite({ deviceId }) {
     } catch (e) { setSendErr(e.message); setPressed(null); }
   }
 
+  // the switch shows what you just asked for until the controller confirms it (up to 90 s), then the real motor state
+  const wanted = pressed && /^MOTOR (ON|OFF)$/.test(pressed.text) && Date.now() - pressed.at < 90000 ? pressed.text === "MOTOR ON" : null;
+  const switchOn = wanted !== null && wanted !== !!motor.on ? wanted : !!motor.on;
+
   const mode = motor.fault ? { cls: "fault", t: t("Fault"), d: motor.fault }
     : motor.on && motor.manual_left_s > 0 ? { cls: "manual", t: t("Manual run"), d: t("Stops by itself in {time}", { time: clock(tick(motor.manual_left_s)) }) }
     : motor.on && /SCHED/i.test(motor.reason || "") ? { cls: "sched", t: t("Scheduled run"), d: next?.running ? t("Until {time}", { time: next.s.off_time }) : "" }
@@ -346,21 +350,25 @@ function LiveSite({ deviceId }) {
               <div className="motor-state">{motor.on ? t("Motor running") : t("Motor off")}</div>
               <div className="muted small">{motor.on && runFor != null ? t("Running for {time}", { time: clock(runFor) }) : motor.on ? t("Running") : motor.last_event || motor.reason || t("Waiting for the next start")}</div>
             </div>
+            <button type="button" role="switch" aria-checked={switchOn} className={`ms-switch ${switchOn ? "is-on" : ""}`}
+              onClick={() => press(switchOn ? "MOTOR OFF" : "MOTOR ON")} disabled={!canControl}
+              title={switchOn ? t("Turn the motor OFF") : t("Turn the motor ON")}>
+              <span className="ms-track"><span className="ms-knob" /></span>
+              <span className="ms-text"><strong>{switchOn ? t("ON") : t("OFF")}</strong></span>
+            </button>
           </div>
           <div className={`mode-chip ${mode.cls}`}><strong>{mode.t}</strong>{mode.d && <span>{mode.d}</span>}</div>
           <MeterLive status={st} motorOn={!!motor.on} />
           {motor.start_wait_s > 0 && !motor.on && <div className="mode-chip manual"><strong>{t("Starting soon")}</strong><span>{t("in {time} (rest time between starts)", { time: clock(tick(motor.start_wait_s)) })}</span></div>}
           {!canControl && <div className="muted small">{t("You can view the motor, but only the account owner can change it.")}</div>}
           <div className="motor-btns">
-            <button className="on-btn big" onClick={() => press("MOTOR ON")} disabled={!canControl || (!!motor.on && !pressed)}><Icon name="play" size={18} /> {t("Turn ON")}</button>
-            <button className="danger big" onClick={() => press("MOTOR OFF")} disabled={!canControl}><Icon name="stop" size={18} /> {t("Turn OFF")}</button>
-            <button className="ghost big" onClick={() => press("MODE AUTO")} disabled={!canControl || (mode.cls === "auto" && !motor.on)}
-              title={mode.cls === "auto" && !motor.on ? t("Already automatic. Auto is for going back after Turn ON / Turn OFF.") : t("Go back to automatic control")}><Icon name="refresh" size={18} /> {t("Auto")}</button>
+            <button className="ghost big" onClick={() => press("MODE AUTO")} disabled={!canControl}
+              title={t("Go back to automatic control (cancels a manual ON or OFF)")}><Icon name="refresh" size={18} /> {t("Auto")}</button>
+            {canFill && !motor.on && (
+              <button className="ghost big fill-btn" onClick={() => press("MOTOR FILL")} disabled={!canControl}
+                title={t("Runs the motor until the overhead tank is full (all safety stops still work).")}><Icon name="drop" size={18} /> {t("Fill to full now")}</button>
+            )}
           </div>
-          {canFill && !motor.on && (
-            <button className="ghost fill-btn" onClick={() => press("MOTOR FILL")} disabled={!canControl}
-              title={t("Runs the motor until the overhead tank is full (all safety stops still work).")}><Icon name="drop" size={16} /> {t("Fill to full now")}</button>
-          )}
           {sendErr && <div className="msg error">{sendErr}</div>}
           <CommandTrack cmd={recentCmd} pressed={pressed} motor={motor} seenAfterDone={seenAfterDone} online={dev.online} everyS={data.report_every_s} />
           <details className="safety">

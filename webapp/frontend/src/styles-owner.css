@@ -62,9 +62,8 @@
 .mode-chip.sched { border-left-color: #8a6cf0; }
 .mode-chip.paused { border-left-color: var(--warn); }
 .mode-chip.fault { border-left-color: var(--danger); background: color-mix(in srgb, var(--danger) 9%, var(--bg)); }
-.motor-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.motor-btns { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .motor-btns button.big { padding: 14px 10px; font-size: 1rem; font-weight: 650; border-radius: 14px; }
-@media (max-width: 420px) { .motor-btns { grid-template-columns: 1fr 1fr; } .motor-btns button:last-child { grid-column: span 2; } }
 
 /* command progress */
 .cmd-track { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); animation: rise 0.3s both; }
@@ -245,3 +244,17 @@
 .math-note { font-size: 0.76rem; color: var(--muted); }
 .math-result { padding: 8px 10px; border-radius: 10px; font-weight: 500; background: color-mix(in srgb, var(--role) 14%, transparent); }
 .math-result.none { background: color-mix(in srgb, var(--warn) 14%, transparent); font-weight: 400; }
+
+/* the motor ON / OFF switch */
+button.ms-switch { display: flex; align-items: center; gap: 10px; margin-left: auto; flex: none; padding: 6px 8px 6px 12px; border-radius: 999px; text-align: left; background: var(--bg); color: var(--text); border: 1px solid var(--line); }
+button.ms-switch:hover:not(:disabled) { background: var(--bg-2); filter: none; }
+.ms-track { position: relative; flex: none; width: 62px; height: 34px; border-radius: 999px; background: #a9b6d0; box-shadow: inset 0 1px 3px rgba(10, 42, 102, 0.25); transition: background 0.25s; }
+.ms-knob { position: absolute; left: 3px; top: 3px; width: 28px; height: 28px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(10, 42, 102, 0.35); transition: transform 0.25s cubic-bezier(0.3, 0.8, 0.3, 1); }
+.ms-switch.is-on .ms-track { background: var(--ok); }
+.ms-switch.is-on .ms-knob { transform: translateX(28px); }
+.ms-text { display: flex; flex-direction: column; line-height: 1.15; }
+.ms-text strong { font-size: 1rem; min-width: 2.2ch; letter-spacing: 0.03em; }
+.ms-switch.is-on .ms-text strong { color: var(--ok); }
+.ms-text small { color: var(--muted); font-size: 0.74rem; font-weight: 600; }
+button.ms-switch:focus-visible { outline: 3px solid color-mix(in srgb, var(--brand) 50%, transparent); outline-offset: 2px; }
+button.ms-switch:disabled { opacity: 0.55; }
