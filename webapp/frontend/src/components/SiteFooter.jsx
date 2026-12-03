@@ -1,9 +1,9 @@
 // The footer of the home page and the policy pages, in three bands:
 //   1. four aligned columns: the logo and a line about JALOTA, quick links, policies, contact details
-//   2. the question form in its own panel (questions go to Admin > Enquiries)
+//   2. a slim "send us a question" bar that opens the question form (questions go to Admin > Enquiries)
 //   3. the copyright line
 // The contact details are the ones the admin typed in Settings; nothing is made up.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api.js";
 import Brand from "./Brand.jsx";
@@ -19,12 +19,20 @@ const digits = (s) => String(s || "").replace(/[^\d+]/g, "");
 export default function SiteFooter() {
   const [c] = useLoad("/api/public/contact");
   const has = c && (c.phone || c.whatsapp || c.email || c.address || c.hours);
+  const [open, setOpen] = useState(false);
+  // the floating "Ask us" button (and any #ask link) opens the form
+  useEffect(() => {
+    const check = () => { if (window.location.hash === "#ask") setOpen(true); };
+    check();
+    window.addEventListener("hashchange", check);
+    return () => window.removeEventListener("hashchange", check);
+  }, []);
   return (
     <footer className="sf" id="contact">
       <div className="sf-top">
         <div className="sf-col sf-brand">
-          <div className="sf-head"><Brand /></div>
-          <p>Smart water level control for homes, apartments and farms across India: LoRa tank sensors, an ESP32 pump controller and a live web app.</p>
+          <div className="sf-logo"><Brand /></div>
+          <p>Smart water level control for homes, apartments and farms: LoRa tank sensors, an ESP32 pump controller and a live web app.</p>
         </div>
 
         <nav className="sf-col" aria-labelledby="sf-h-links">
@@ -50,22 +58,24 @@ export default function SiteFooter() {
           <h3 className="sf-head">Contact us</h3>
           {has ? (
             <ul className="sf-list sf-contact">
-              {c.phone && <li><Icon name="phone" size={16} /><a href={`tel:${digits(c.phone)}`}>{c.phone}</a></li>}
-              {c.whatsapp && <li><Icon name="chat" size={16} /><a href={`https://wa.me/${digits(c.whatsapp).replace(/^\+/, "")}`} target="_blank" rel="noreferrer">WhatsApp {c.whatsapp}</a></li>}
-              {c.email && <li><Icon name="mail" size={16} /><a href={`mailto:${c.email}`}>{c.email}</a></li>}
-              {c.address && <li><Icon name="home" size={16} /><span className="sf-address">{c.address}</span></li>}
-              {c.hours && <li><Icon name="clock" size={16} /><span>{c.hours}</span></li>}
+              {c.address && <li><Icon name="home" size={15} /><span className="sf-address">{c.address}</span></li>}
+              {c.email && <li><Icon name="mail" size={15} /><a href={`mailto:${c.email}`}>{c.email}</a></li>}
+              {c.phone && <li><Icon name="phone" size={15} /><a href={`tel:${digits(c.phone)}`}>{c.phone}</a></li>}
+              {c.whatsapp && <li><Icon name="chat" size={15} /><a href={`https://wa.me/${digits(c.whatsapp).replace(/^\+/, "")}`} target="_blank" rel="noreferrer">WhatsApp {c.whatsapp}</a></li>}
+              {c.hours && <li><Icon name="clock" size={15} /><span>{c.hours}</span></li>}
             </ul>
-          ) : <p>Our phone number and address will be shown here soon. Meanwhile, send us your question below.</p>}
+          ) : <p>Our phone number and address will be shown here soon.</p>}
         </div>
       </div>
 
       <section className="sf-ask" id="ask" aria-labelledby="sf-h-ask">
-        <div className="sf-ask-intro">
-          <h3 className="sf-head" id="sf-h-ask">Ask us anything</h3>
-          <p>Questions about buying, installing or using JALOTA. Leave your phone number or email and we will reply.</p>
+        <div className="sf-ask-bar">
+          <span id="sf-h-ask">Questions about buying, installing or using JALOTA?</span>
+          <button type="button" className="sf-ask-btn" aria-expanded={open} aria-controls="sf-ask-form" onClick={() => setOpen(!open)}>
+            <Icon name="chat" size={15} /> {open ? "Close" : "Send us a question"}
+          </button>
         </div>
-        <EnquiryForm />
+        {open && <div id="sf-ask-form"><EnquiryForm /></div>}
       </section>
 
       <div className="sf-bottom">

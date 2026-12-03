@@ -39,8 +39,10 @@ DEFAULT_SETTINGS = {
     "figures": {"sample": True, "installations_auto": True, "installations": 0, "water_million_litres": 0.0, "energy_kwh": 0},
     # Used only for the estimates in Reports (water pumped, electricity used) from the motor's running hours.
     "pump": {"power_kw": 0.75, "flow_lph": 1500},
-    # The footer of the home page: how to reach the company. Empty until the admin fills it in (nothing is made up).
-    "contact": {"phone": "", "whatsapp": "", "email": "", "address": "", "hours": "", "notify_enquiries": True},
+    # The footer of the home page: how to reach the company. The admin can change all of it in Settings.
+    "contact": {"phone": "+91 7337647372", "whatsapp": "", "email": "aiota.connect@gmail.com",
+                "address": "#102, 2nd cross, above Axis Bank,\nNavanagar, Hubballi – 580025,\nKarnataka, India",
+                "hours": "Monday – Saturday, 9:00 AM – 6:00 PM", "notify_enquiries": True},
 }
 
 
