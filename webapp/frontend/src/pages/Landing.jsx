@@ -202,22 +202,22 @@ function HowItWorks({ demo }) {
 
 // ---------- feature cards: six equal cards, each with two key points ----------
 const FEATURES = [
-  { id: "twin", icon: "tank", tag: "Monitoring", title: "Live view of every site", hue: "#2f9be0",
+  { id: "twin", icon: "tank", tag: "Monitoring", title: "Live view of every site", hue: "#0b4dc4",
     text: "Tank levels, pump state and pipework on one live 3D view. Technicians can check an installation remotely before planning a visit.",
     points: ["Live tank levels", "Remote site checks"] },
-  { id: "auto", icon: "wifi", tag: "Reliability", title: "Works even when offline", hue: "#22a55b",
+  { id: "auto", icon: "wifi", tag: "Reliability", title: "Works even when offline", hue: "#2f8f2f",
     text: "Every control decision is made on the controller itself. If the router or the internet goes down, the pump keeps following its levels and schedules.",
     points: ["Local control", "No cloud dependency"] },
-  { id: "safe", icon: "shield", tag: "Protection", title: "Built-in pump protection", hue: "#e08a1e",
+  { id: "safe", icon: "shield", tag: "Protection", title: "Built-in pump protection", hue: "#0c8e9a",
     text: "Stops at the full mark, will not start on a low ground tank and shuts down a pump that runs dry. Every stop is logged with its reason.",
     points: ["Dry-run stop", "Overflow stop"] },
-  { id: "alert", icon: "mail", tag: "Alerts", title: "Instant alerts", hue: "#e0527a",
+  { id: "alert", icon: "mail", tag: "Alerts", title: "Instant alerts", hue: "#c47a12",
     text: "Motor faults, low tanks, silent sensors, offline controllers and a weakening pump are reported in the app, by email and by SMS as they happen.",
     points: ["Email and SMS", "Full event history"] },
-  { id: "clock", icon: "clock", tag: "Control", title: "Schedules and remote control", hue: "#8a63e6",
+  { id: "clock", icon: "clock", tag: "Control", title: "Schedules and remote control", hue: "#3a6fd0",
     text: "Set up to four daily schedules, or switch the pump ON, OFF or back to Auto from your phone. Share view-only or full access with family members.",
     points: ["Four daily schedules", "Family access"] },
-  { id: "ota", icon: "refresh", tag: "Updates", title: "Safe over-the-air updates", hue: "#17a2b8",
+  { id: "ota", icon: "refresh", tag: "Updates", title: "Safe over-the-air updates", hue: "#5f9a1a",
     text: "Controller firmware is updated over Wi-Fi, a small group first. A new version must prove it works, or the controller returns to the previous one.",
     points: ["Staged roll-out", "Automatic rollback"] },
 ];
