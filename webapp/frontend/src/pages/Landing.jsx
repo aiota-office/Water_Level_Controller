@@ -5,6 +5,7 @@ import { useAuth } from "../auth.jsx";
 import Brand from "../components/Brand.jsx";
 import SiteFooter from "../components/SiteFooter.jsx";
 import Icon from "../components/Icon.jsx";
+import TwinArt from "../components/TwinArt.jsx";
 import IndiaImpact from "../components/IndiaImpact.jsx";
 import { InstallButton } from "../components/InstallApp.jsx";
 import ThemeToggle from "../components/ThemeToggle.jsx";
@@ -234,62 +235,6 @@ const WHO = [
     chips: ["Radio, no trenching", "Far-off tanks", "Alerts by email"] },
 ];
 
-function WhoArt({ id }) {
-  const win = (x, y, k) => <rect key={k} className="wa-win" style={{ "--d": `${(k % 7) * 0.5}s` }} x={x} y={y} width="7" height="8" rx="1" />;
-  if (id === "apt") {
-    const w = [];
-    for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) w.push(win(96 + c * 14, 52 + r * 17, r * 3 + c));
-    const w2 = [];
-    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) w2.push(win(160 + c * 13, 70 + r * 17, 20 + r * 4 + c));
-    return (
-      <svg viewBox="0 0 300 150" aria-hidden="true">
-        <rect className="wa-sky" width="300" height="150" />
-        <circle className="wa-sun" cx="248" cy="30" r="13" />
-        <rect className="wa-b1" x="88" y="44" width="56" height="94" rx="3" />
-        <rect className="wa-b2" x="152" y="62" width="62" height="76" rx="3" />
-        {w}{w2}
-        <rect className="wa-tank" x="104" y="26" width="24" height="18" rx="4" />
-        <path className="wa-drop" d="M116 6 q5 8 0 11 q-5 -3 0 -11z" />
-        <rect className="wa-ground" x="0" y="138" width="300" height="12" />
-      </svg>
-    );
-  }
-  if (id === "home") {
-    return (
-      <svg viewBox="0 0 300 150" aria-hidden="true">
-        <rect className="wa-sky" width="300" height="150" />
-        <circle className="wa-sun" cx="52" cy="32" r="13" />
-        <rect className="wa-b1" x="96" y="70" width="108" height="68" rx="3" />
-        <path className="wa-roof" d="M86 72 L150 34 L214 72z" />
-        <rect className="wa-tank" x="168" y="30" width="22" height="16" rx="4" />
-        <path className="wa-drop" d="M179 10 q5 8 0 11 q-5 -3 0 -11z" />
-        {win(114, 88, 1)}{win(134, 88, 2)}{win(172, 88, 3)}
-        <rect className="wa-door" x="146" y="106" width="16" height="32" rx="2" />
-        <circle className="wa-tree" cx="232" cy="112" r="20" />
-        <rect className="wa-trunk" x="229" y="124" width="6" height="14" />
-        <rect className="wa-ground" x="0" y="138" width="300" height="12" />
-      </svg>
-    );
-  }
-  return (
-    <svg viewBox="0 0 300 150" aria-hidden="true">
-      <rect className="wa-sky" width="300" height="150" />
-      <circle className="wa-sun" cx="246" cy="30" r="13" />
-      <path className="wa-hill" d="M0 112 Q70 74 150 104 T300 98 V150 H0z" />
-      {[0, 1, 2, 3].map((k) => <path key={k} className="wa-row" d={`M${20 + k * 38} 150 L${96 + k * 20} 108`} />)}
-      <g>
-        <rect className="wa-tank" x="190" y="58" width="34" height="28" rx="6" />
-        <path className="wa-leg" d="M194 86 L190 128 M220 86 L224 128 M207 86 V128" />
-        <path className="wa-drop" d="M207 38 q5 8 0 11 q-5 -3 0 -11z" />
-      </g>
-      <rect className="wa-b2" x="116" y="110" width="40" height="28" rx="3" />
-      <path className="wa-roof" d="M110 112 L136 94 L162 112z" />
-      <rect className="wa-ground" x="0" y="138" width="300" height="12" />
-      <path className="wa-pipe" d="M156 124 H207 V86" />
-    </svg>
-  );
-}
-
 const FAQ = [
   ["What happens if the internet goes down?", "Nothing changes for your water. The controller runs the motor on its own from the levels it receives by radio. The app simply catches up when Wi-Fi returns."],
   ["Do I need cables between the tank and the pump room?", "No. Each tank sensor talks to the controller over LoRa radio, so only the sensor's own power is needed at the tank."],
@@ -446,7 +391,7 @@ export default function Landing() {
         <div className="lp-who">
           {WHO.map((w, i) => (
             <article key={w.id} className="lp-who-card reveal" style={{ "--i": i }}>
-              <div className="lp-who-art"><WhoArt id={w.id} /></div>
+              <div className="lp-who-art"><TwinArt id={w.id} /><span className="lp-who-live"><i />Digital twin</span></div>
               <span className="lp-who-tag">{w.tag}</span>
               <h3>{w.title}</h3>
               <p>{w.text}</p>

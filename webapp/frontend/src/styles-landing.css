@@ -314,24 +314,42 @@
 .lp-who-chips { list-style: none; padding: 0; margin: 16px 24px 24px; display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 16px; }
 .lp-who-chips li { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; background: var(--bg-2); font-size: 0.8rem; font-weight: 650; color: var(--text); }
 .lp-who-chips svg { color: var(--ok); }
-.wa-sky { fill: color-mix(in srgb, var(--water) 22%, var(--card)); }
-.wa-sun { fill: #ffd76a; transform-box: fill-box; transform-origin: center; animation: wa-sun 5s ease-in-out infinite alternate; }
-@keyframes wa-sun { from { transform: scale(1); } to { transform: scale(1.14); } }
-.wa-b1 { fill: color-mix(in srgb, #d9cfbf 75%, var(--card)); }
-.wa-b2 { fill: color-mix(in srgb, #c4bcab 70%, var(--card)); }
-.wa-win { fill: color-mix(in srgb, var(--water) 55%, #123); animation: tw-blink 5s ease-in-out infinite; animation-delay: var(--d); }
-.wa-tank { fill: color-mix(in srgb, var(--water) 35%, #fff); stroke: var(--water); stroke-width: 1.5; }
-.wa-drop { fill: var(--water); transform-box: fill-box; animation: wa-drop 2.4s ease-in infinite; }
-@keyframes wa-drop { 0% { transform: translateY(-4px); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(18px); opacity: 0; } }
-.wa-ground { fill: #6f9a52; }
-.wa-roof { fill: #b9553d; }
-.wa-door { fill: #7a5a3a; }
-.wa-tree { fill: #4f8a3c; }
-.wa-trunk { fill: #6b4a2f; }
-.wa-hill { fill: #8fb36f; }
-.wa-row { stroke: #6f9a52; stroke-width: 3; fill: none; opacity: 0.7; }
-.wa-leg { stroke: var(--muted); stroke-width: 3; fill: none; }
-.wa-pipe { stroke: var(--water-deep); stroke-width: 3; fill: none; stroke-dasharray: 6 8; animation: tw-flow 1s linear infinite; }
+/* digital-twin pictures (components/TwinArt.jsx): always a dark night scene with glowing cyan lines */
+.lp-who-art { position: relative; background: #07131f; }
+.lp-who-live { position: absolute; left: 12px; top: 12px; display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border-radius: 999px;
+  background: rgba(7, 19, 31, 0.72); border: 1px solid rgba(79, 216, 255, 0.45); color: #bdefff; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; backdrop-filter: blur(4px); }
+.lp-who-live i { width: 7px; height: 7px; border-radius: 50%; background: #4fd8ff; box-shadow: 0 0 8px #4fd8ff; animation: ta-blink 1.6s ease-in-out infinite; }
+.ta-stars circle { fill: #bde6ff; opacity: 0.7; }
+.ta-ground { fill: #0c2236; } .ta-plinth { fill: #16324a; } .ta-road { stroke: #1f4663; stroke-width: 2; stroke-dasharray: 10 8; fill: none; }
+.ta-shell { fill: #14283b; stroke: #4fd8ff; stroke-width: 1.2; }
+.ta-shell-glow { fill: none; stroke: #4fd8ff; stroke-width: 1.5; opacity: 0.55; }
+.ta-slab { fill: #1d3a54; stroke: #4fd8ff; stroke-width: 0.8; } .ta-slab-line { stroke: #2f6a8e; stroke-width: 1; fill: none; }
+.ta-room { stroke: #2f6a8e; stroke-width: 0.8; } .ta-furn { fill: #0d1a28; opacity: 0.75; }
+.ta-stair { fill: #0f2234; stroke: #4fd8ff; stroke-width: 0.8; opacity: 0.9; } .ta-stairline { stroke: #4fd8ff; stroke-width: 0.6; opacity: 0.55; }
+.ta-tank { fill: #1c4a68; stroke: #4fd8ff; stroke-width: 1.4; } .ta-amber { fill: #5a3a14; stroke: #ffb347; }
+.ta-level { stroke: #4fd8ff; stroke-width: 3; stroke-linecap: round; opacity: 0.85; }
+.ta-solar { fill: #1b4a7a; stroke: #4fd8ff; stroke-width: 0.8; } .ta-ac { fill: #284760; stroke: #4fd8ff; stroke-width: 0.6; }
+.ta-pipe-base { stroke: #1c4a68; stroke-width: 4; fill: none; stroke-linejoin: round; }
+.ta-pipe { stroke: #4fd8ff; stroke-width: 2.4; fill: none; stroke-linejoin: round; stroke-dasharray: 5 7; animation: tw-flow 1s linear infinite; filter: drop-shadow(0 0 3px #4fd8ff); }
+.ta-pump { fill: #ffb347; stroke: #fff2d6; stroke-width: 1; }
+.ta-dot { fill: #7fe6ff; filter: drop-shadow(0 0 4px #4fd8ff); }
+.ta-ring { fill: none; stroke: #4fd8ff; stroke-width: 1; transform-box: fill-box; transform-origin: center; animation: ta-pulse 2.4s ease-out infinite; animation-delay: var(--d); }
+@keyframes ta-pulse { 0% { transform: scale(0.6); opacity: 0.9; } 100% { transform: scale(2); opacity: 0; } }
+@keyframes ta-blink { 50% { opacity: 0.35; } }
+.ta-wave { stroke: #4fd8ff; stroke-width: 1.4; fill: none; stroke-linecap: round; animation: ta-blink 1.8s ease-in-out infinite; } .ta-w2 { animation-delay: 0.4s; opacity: 0.7; }
+.ta-link { stroke-dasharray: 3 5; stroke-width: 1.2; animation: tw-flow 1.4s linear infinite; opacity: 0.8; }
+.ta-wire { fill: none; stroke: #4fd8ff; stroke-width: 1.2; filter: drop-shadow(0 0 3px #4fd8ff); } .ta-edge { fill: #4fd8ff; opacity: 0.8; }
+.ta-trunk { stroke: #5a4128; stroke-width: 3; fill: none; stroke-linecap: round; } .ta-frond { stroke: #2f8a4a; stroke-width: 3; fill: none; stroke-linecap: round; }
+.ta-car { fill: #e8eef3; stroke: #9db4c4; stroke-width: 0.6; } .ta-wheel { fill: #0d1a28; stroke: #9db4c4; stroke-width: 1; }
+.ta-far rect { fill: #11293f; stroke: #2f6a8e; stroke-width: 0.8; } .ta-far path { fill: none; stroke: #1f4663; stroke-width: 1.5; }
+.ta-lamp { fill: #ffd488; animation: ta-blink 4s ease-in-out infinite; animation-delay: var(--d); }
+.ta-field { fill: #123a2a; } .ta-row { stroke: #2a8a52; stroke-width: 1.2; fill: none; opacity: 0.65; }
+.ta-boom { stroke: #cfe9f6; stroke-width: 2; fill: none; stroke-linecap: round; } .ta-boom2 { stroke-width: 1; opacity: 0.8; }
+.ta-truss { stroke: #9ccbe2; stroke-width: 0.8; fill: none; } .ta-tower { stroke: #9ccbe2; stroke-width: 1.8; fill: none; stroke-linecap: round; }
+.ta-drop-line { stroke: #9ccbe2; stroke-width: 1; fill: none; }
+.ta-spray { stroke: #7fe6ff; stroke-width: 1.2; fill: none; stroke-dasharray: 2 4; stroke-linecap: round; animation: tw-flow 0.7s linear infinite; animation-delay: var(--d); opacity: 0.85; }
+.ta-house { fill: #14283b; stroke: #4fd8ff; stroke-width: 1.2; } .ta-roofline { fill: #1d3a54; stroke: #4fd8ff; stroke-width: 1; }
+@media (prefers-reduced-motion: reduce) { .ta-pipe, .ta-spray, .ta-link, .ta-ring, .ta-wave, .ta-lamp, .lp-who-live i { animation: none; } }
 
 @media (max-width: 760px) {
   .lp-stat { padding: 16px 18px 16px 22px; gap: 14px; }
