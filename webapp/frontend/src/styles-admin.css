@@ -71,8 +71,8 @@
 .search-box { position: relative; display: flex; align-items: center; flex: 1 1 240px; max-width: 380px; }
 .search-box svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 .search-box input { width: 100%; padding-left: 34px; }
-label.check, .check { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 8px; color: var(--text); font-size: 0.9rem; }
-label.check input { width: auto; }
+.admin-check { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 8px; color: var(--text); font-size: 0.9rem; }
+.admin-check input { width: auto; margin: 0; accent-color: var(--role); }
 
 .admin-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 .admin-table th { text-align: left; font-size: 0.74rem; font-weight: 650; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted);
@@ -97,16 +97,16 @@ label.check input { width: auto; }
 .lvl { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; background: var(--warn); }
 .lvl-critical { background: var(--danger); }
 .chips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
-.chip { padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; border: 1px solid var(--line); color: var(--muted); }
-.chip-ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
-.chip-bad { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); background: color-mix(in srgb, var(--danger) 8%, transparent); }
-.pager { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 12px; }
-.pager-note { padding-top: 10px; text-align: right; }
-.matrix td.mark { text-align: center; }
+.dchip { padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; border: 1px solid var(--line); color: var(--muted); }
+.dchip-ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
+.dchip-bad { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); background: color-mix(in srgb, var(--danger) 8%, transparent); }
+.admin-pager { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 12px; }
+.admin-pager-note { padding-top: 10px; text-align: right; }
+.matrix td.rm-mark { text-align: center; }
 .matrix th:not(:first-child) { text-align: center; }
-.mark-ok { color: var(--ok); }
-.mark-own { color: var(--warn); }
-.mark-no { color: color-mix(in srgb, var(--muted) 60%, transparent); }
+.rm-ok { color: var(--ok); }
+.rm-own { color: var(--warn); }
+.rm-no { color: color-mix(in srgb, var(--muted) 60%, transparent); }
 
 /* side panel */
 .drawer-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(8, 20, 30, 0.35); display: flex; justify-content: flex-end; }
@@ -157,7 +157,7 @@ label.check input { width: auto; }
 .health-dot.ok { background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 18%, transparent); }
 .health-dot.warn { background: var(--warn); box-shadow: 0 0 0 4px color-mix(in srgb, var(--warn) 20%, transparent); }
 .health-dot.bad { background: var(--danger); box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger) 18%, transparent); }
-.health-bad { border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); }
+.hcheck-bad { border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); }
 .test-alert { margin-top: 8px; }
 .test-alert input { flex: 1 1 160px; width: auto; }
 
@@ -222,3 +222,27 @@ label.check input { width: auto; }
 /* dark theme: role colours a step lighter so badges and counts stay readable on the dark cards */
 :root[data-theme="dark"] .role-badge, :root[data-theme="dark"] .people-count { color: color-mix(in srgb, var(--rb) 55%, #ffffff); }
 :root[data-theme="dark"] .role-badge { background: color-mix(in srgb, var(--rb) 26%, transparent); }
+
+/* Admin sidebar: all 14 pages fit a laptop screen (about 760 px tall) without scrolling. On shorter screens the menu
+   scrolls with a thin bar that only shows when the pointer is over it. */
+.shell-admin .sidebar { gap: 8px; padding-top: 14px; padding-bottom: 12px; }
+.shell-admin .side-group { margin: 7px 12px 1px; font-size: 0.64rem; }
+.shell-admin .side-nav .side-group:first-child { margin-top: 0; }
+.shell-admin .side-nav a { padding: 5px 12px; font-size: 0.93rem; }
+.shell-admin .side-nav a svg { width: 18px; height: 18px; }
+.shell-admin .side-foot { gap: 6px; }
+.shell-admin .side-foot .side-user { padding-block: 2px; }
+.shell-admin .side-nav { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+.shell-admin .side-nav:hover { scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent; }
+.shell-admin .side-nav::-webkit-scrollbar { width: 6px; }
+.shell-admin .side-nav::-webkit-scrollbar-thumb { border-radius: 6px; background: transparent; }
+.shell-admin .side-nav:hover::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 45%, transparent); }
+/* the "Admin" chip sits beside the logo instead of on its own line (saves a row of height) */
+.shell-admin .sidebar > .brand { min-height: 32px; padding-right: 64px; }
+.shell-admin .sidebar > .role-chip { align-self: flex-end; margin-top: -37px; margin-bottom: 4px; }
+
+/* Enquiries */
+.enq .enq-msg { margin: 0; white-space: pre-wrap; line-height: 1.5; }
+.enq-done { opacity: 0.78; }
+.enq-actions input { flex: 1; min-width: 200px; }
+.admin-tip { display: flex; align-items: center; gap: 10px; }

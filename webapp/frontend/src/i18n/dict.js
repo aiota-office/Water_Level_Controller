@@ -252,4 +252,136 @@ const kn = {
   "Can also use the Turn ON / OFF buttons": "ಆನ್/ಆಫ್ ಬಟನ್‌ಗಳನ್ನೂ ಬಳಸಬಹುದು", "Add family login": "ಕುಟುಂಬದ ಲಾಗಿನ್ ಸೇರಿಸಿ",
 };
 
+// Tank forecast, smart fill and pump health (0.7.0)
+Object.assign(hi, {
+  "Coming up": "आगे क्या होगा", "Sure": "पक्का", "Fairly sure": "लगभग पक्का", "Rough guess": "मोटा अंदाज़ा",
+  "Learned from {n} days of readings": "{n} दिनों की रीडिंग से सीखा", "Learning how your home uses water": "आपके घर में पानी के उपयोग को सीख रहे हैं",
+  "The forecast appears after a few hours of readings.": "कुछ घंटों की रीडिंग के बाद अनुमान दिखेगा।",
+  "Full in about {time}": "लगभग {time} में भर जाएगी", "Filling now": "अभी भर रही है", "around {time}, at {n}%": "लगभग {time} पर, {n}% पर",
+  "Lasts about {time}": "लगभग {time} चलेगा", "The motor will start by itself around {time}, when the tank reaches {n}%.": "लगभग {time} पर, जब टंकी {n}% पर पहुँचेगी, मोटर अपने आप चालू होगी।",
+  "Runs out around {time}": "लगभग {time} पर ख़त्म होगा", "The motor can't start by itself now.": "अभी मोटर अपने आप चालू नहीं हो सकती।",
+  "Water lasts about {time}.": "पानी लगभग {time} चलेगा।", "Reaches {n}% around {time}": "लगभग {time} पर {n}% पर पहुँचेगी",
+  "Lasts more than a day": "एक दिन से ज़्यादा चलेगा", "Very little water is being used right now.": "अभी बहुत कम पानी इस्तेमाल हो रहा है।",
+  "in the tank": "टंकी में", "used per hour now": "अभी हर घंटे ख़र्च", "Smart fill": "स्मार्ट भराई",
+  "Needs a controller update (0.3.9 or newer). Ask your technician.": "कंट्रोलर अपडेट चाहिए (0.3.9 या नया)। अपने तकनीशियन से कहें।",
+  "Fills the tank before your busiest hour ({time}) if it would run low then.": "अगर आपके सबसे व्यस्त समय ({time}) में टंकी कम पड़ने वाली हो, तो उससे पहले भर देता है।",
+  "Fills the tank before your busiest hour if it would run low then.": "अगर सबसे व्यस्त समय में टंकी कम पड़ने वाली हो, तो उससे पहले भर देता है।",
+  "Last time: {time}.": "पिछली बार: {time}।", "tomorrow {time}": "कल {time}", "{n} min": "{n} मिनट", "{n} h": "{n} घंटे",
+  "Water used at each hour of the day (average of the last two weeks).": "दिन के हर घंटे में इस्तेमाल हुआ पानी (पिछले दो हफ़्तों का औसत)।",
+  "Water use by hour": "हर घंटे पानी का उपयोग", "per hour": "प्रति घंटा", "Busiest hour: {time}": "सबसे व्यस्त समय: {time}", "now": "अभी",
+  "Pump health": "पंप की सेहत", "Good": "अच्छा", "Keep an eye on it": "नज़र रखें", "Needs a check": "जाँच ज़रूरी", "Learning": "सीख रहे हैं",
+  "Fills now": "अभी भरने की गति", "When it was new / serviced": "नया / सर्विस के बाद", "{n} runs measured": "{n} बार नापा गया",
+  "{n} runs without water in 30 days": "30 दिनों में {n} बार बिना पानी चली", "Filling speed, week by week": "भरने की गति, हफ़्ते दर हफ़्ते",
+  "runs": "बार", "no runs": "नहीं चली",
+  "Measured from how fast the overhead tank rises while the motor runs. Water used during a run makes it look a little slower.": "मोटर चलते समय ऊपरी टंकी कितनी तेज़ी से भरती है, उससे नापा गया। उस दौरान पानी इस्तेमाल हो तो गति थोड़ी कम दिखती है।",
+  "When your home uses water": "आपके घर में पानी कब इस्तेमाल होता है", "The pattern appears after a few hours of readings.": "कुछ घंटों की रीडिंग के बाद पैटर्न दिखेगा।",
+  "The ground tank is too low for the pump.": "नीचे की टंकी पंप के लिए बहुत कम है।", "Automatic control is paused.": "स्वचालित नियंत्रण रुका हुआ है।",
+  "The motor stopped with a fault.": "मोटर खराबी के कारण रुकी है।",
+  "Still learning how this home uses water (needs a few hours of readings).": "अभी सीख रहे हैं कि इस घर में पानी कैसे इस्तेमाल होता है (कुछ घंटों की रीडिंग चाहिए)।",
+  "No overhead tank sensor.": "ऊपरी टंकी का सेंसर नहीं है।", "No reading from the overhead tank yet.": "ऊपरी टंकी से अभी कोई रीडिंग नहीं।",
+  "Learning: the score appears after about 6 motor runs of 4 minutes or more.": "सीख रहे हैं: 4 मिनट या ज़्यादा के लगभग 6 बार मोटर चलने के बाद स्कोर दिखेगा।",
+});
+Object.assign(mr, {
+  "Coming up": "पुढे काय होईल", "Sure": "खात्रीशीर", "Fairly sure": "बऱ्यापैकी खात्री", "Rough guess": "ढोबळ अंदाज",
+  "Learned from {n} days of readings": "{n} दिवसांच्या रीडिंगवरून शिकले", "Learning how your home uses water": "तुमच्या घरात पाणी कसे वापरले जाते ते शिकत आहोत",
+  "The forecast appears after a few hours of readings.": "काही तासांच्या रीडिंगनंतर अंदाज दिसेल.",
+  "Full in about {time}": "सुमारे {time} मध्ये भरेल", "Filling now": "आता भरत आहे", "around {time}, at {n}%": "सुमारे {time} ला, {n}% वर",
+  "Lasts about {time}": "सुमारे {time} पुरेल", "The motor will start by itself around {time}, when the tank reaches {n}%.": "सुमारे {time} ला, टाकी {n}% वर आल्यावर मोटर आपोआप सुरू होईल.",
+  "Runs out around {time}": "सुमारे {time} ला संपेल", "The motor can't start by itself now.": "आता मोटर आपोआप सुरू होऊ शकत नाही.",
+  "Water lasts about {time}.": "पाणी सुमारे {time} पुरेल.", "Reaches {n}% around {time}": "सुमारे {time} ला {n}% वर येईल",
+  "Lasts more than a day": "एका दिवसापेक्षा जास्त पुरेल", "Very little water is being used right now.": "आता खूप कमी पाणी वापरले जात आहे.",
+  "in the tank": "टाकीत", "used per hour now": "आता दर तासाला वापर", "Smart fill": "स्मार्ट भरणे",
+  "Needs a controller update (0.3.9 or newer). Ask your technician.": "कंट्रोलर अपडेट हवे (0.3.9 किंवा नवीन). तुमच्या तंत्रज्ञांना सांगा.",
+  "Fills the tank before your busiest hour ({time}) if it would run low then.": "तुमच्या सर्वात व्यस्त वेळी ({time}) टाकी कमी पडणार असेल तर त्याआधी भरते.",
+  "Fills the tank before your busiest hour if it would run low then.": "सर्वात व्यस्त वेळी टाकी कमी पडणार असेल तर त्याआधी भरते.",
+  "Last time: {time}.": "मागच्या वेळी: {time}.", "tomorrow {time}": "उद्या {time}", "{n} min": "{n} मिनिटे", "{n} h": "{n} तास",
+  "Water used at each hour of the day (average of the last two weeks).": "दिवसाच्या प्रत्येक तासाला वापरलेले पाणी (मागील दोन आठवड्यांची सरासरी).",
+  "Water use by hour": "तासानुसार पाणी वापर", "per hour": "दर तासाला", "Busiest hour: {time}": "सर्वात व्यस्त वेळ: {time}", "now": "आता",
+  "Pump health": "पंपाचे आरोग्य", "Good": "चांगले", "Keep an eye on it": "लक्ष ठेवा", "Needs a check": "तपासणी हवी", "Learning": "शिकत आहोत",
+  "Fills now": "आताचा भरण्याचा वेग", "When it was new / serviced": "नवीन / सर्व्हिसनंतर", "{n} runs measured": "{n} वेळा मोजले",
+  "{n} runs without water in 30 days": "30 दिवसांत {n} वेळा पाण्याविना चालली", "Filling speed, week by week": "भरण्याचा वेग, आठवड्यानुसार",
+  "runs": "वेळा", "no runs": "चालली नाही",
+  "Measured from how fast the overhead tank rises while the motor runs. Water used during a run makes it look a little slower.": "मोटर चालू असताना वरची टाकी किती वेगाने भरते त्यावरून मोजले. त्या वेळी पाणी वापरल्यास वेग थोडा कमी दिसतो.",
+  "When your home uses water": "तुमच्या घरात पाणी कधी वापरले जाते", "The pattern appears after a few hours of readings.": "काही तासांच्या रीडिंगनंतर नमुना दिसेल.",
+  "The ground tank is too low for the pump.": "खालची टाकी पंपासाठी खूप कमी आहे.", "Automatic control is paused.": "स्वयंचलित नियंत्रण थांबले आहे.",
+  "The motor stopped with a fault.": "बिघाडामुळे मोटर थांबली आहे.",
+  "Still learning how this home uses water (needs a few hours of readings).": "या घरात पाणी कसे वापरले जाते ते अजून शिकत आहोत (काही तासांचे रीडिंग हवे).",
+  "No overhead tank sensor.": "वरच्या टाकीचा सेन्सर नाही.", "No reading from the overhead tank yet.": "वरच्या टाकीकडून अजून रीडिंग नाही.",
+  "Learning: the score appears after about 6 motor runs of 4 minutes or more.": "शिकत आहोत: 4 मिनिटे किंवा जास्त अशा सुमारे 6 वेळा मोटर चालल्यावर गुण दिसतील.",
+});
+Object.assign(kn, {
+  "Coming up": "ಮುಂದೆ ಏನಾಗುತ್ತದೆ", "Sure": "ಖಚಿತ", "Fairly sure": "ಬಹುತೇಕ ಖಚಿತ", "Rough guess": "ಅಂದಾಜು",
+  "Learned from {n} days of readings": "{n} ದಿನಗಳ ರೀಡಿಂಗ್‌ನಿಂದ ಕಲಿತದ್ದು", "Learning how your home uses water": "ನಿಮ್ಮ ಮನೆಯಲ್ಲಿ ನೀರಿನ ಬಳಕೆಯನ್ನು ಕಲಿಯುತ್ತಿದ್ದೇವೆ",
+  "The forecast appears after a few hours of readings.": "ಕೆಲವು ಗಂಟೆಗಳ ರೀಡಿಂಗ್ ನಂತರ ಮುನ್ಸೂಚನೆ ಕಾಣುತ್ತದೆ.",
+  "Full in about {time}": "ಸುಮಾರು {time} ನಲ್ಲಿ ತುಂಬುತ್ತದೆ", "Filling now": "ಈಗ ತುಂಬುತ್ತಿದೆ", "around {time}, at {n}%": "ಸುಮಾರು {time} ಕ್ಕೆ, {n}% ನಲ್ಲಿ",
+  "Lasts about {time}": "ಸುಮಾರು {time} ಸಾಕಾಗುತ್ತದೆ", "The motor will start by itself around {time}, when the tank reaches {n}%.": "ಸುಮಾರು {time} ಕ್ಕೆ, ಟ್ಯಾಂಕ್ {n}% ತಲುಪಿದಾಗ ಮೋಟರ್ ತಾನಾಗಿಯೇ ಆನ್ ಆಗುತ್ತದೆ.",
+  "Runs out around {time}": "ಸುಮಾರು {time} ಕ್ಕೆ ಖಾಲಿಯಾಗುತ್ತದೆ", "The motor can't start by itself now.": "ಈಗ ಮೋಟರ್ ತಾನಾಗಿಯೇ ಆನ್ ಆಗಲು ಸಾಧ್ಯವಿಲ್ಲ.",
+  "Water lasts about {time}.": "ನೀರು ಸುಮಾರು {time} ಸಾಕಾಗುತ್ತದೆ.", "Reaches {n}% around {time}": "ಸುಮಾರು {time} ಕ್ಕೆ {n}% ತಲುಪುತ್ತದೆ",
+  "Lasts more than a day": "ಒಂದು ದಿನಕ್ಕಿಂತ ಹೆಚ್ಚು ಸಾಕಾಗುತ್ತದೆ", "Very little water is being used right now.": "ಈಗ ತುಂಬಾ ಕಡಿಮೆ ನೀರು ಬಳಕೆಯಾಗುತ್ತಿದೆ.",
+  "in the tank": "ಟ್ಯಾಂಕ್‌ನಲ್ಲಿ", "used per hour now": "ಈಗ ಗಂಟೆಗೆ ಬಳಕೆ", "Smart fill": "ಸ್ಮಾರ್ಟ್ ತುಂಬಿಸುವಿಕೆ",
+  "Needs a controller update (0.3.9 or newer). Ask your technician.": "ಕಂಟ್ರೋಲರ್ ಅಪ್‌ಡೇಟ್ ಬೇಕು (0.3.9 ಅಥವಾ ಹೊಸದು). ನಿಮ್ಮ ತಂತ್ರಜ್ಞರನ್ನು ಕೇಳಿ.",
+  "Fills the tank before your busiest hour ({time}) if it would run low then.": "ನಿಮ್ಮ ಅತ್ಯಂತ ಬ್ಯುಸಿ ಸಮಯದಲ್ಲಿ ({time}) ಟ್ಯಾಂಕ್ ಕಡಿಮೆಯಾಗುವುದಾದರೆ ಅದಕ್ಕೂ ಮೊದಲು ತುಂಬಿಸುತ್ತದೆ.",
+  "Fills the tank before your busiest hour if it would run low then.": "ಅತ್ಯಂತ ಬ್ಯುಸಿ ಸಮಯದಲ್ಲಿ ಟ್ಯಾಂಕ್ ಕಡಿಮೆಯಾಗುವುದಾದರೆ ಅದಕ್ಕೂ ಮೊದಲು ತುಂಬಿಸುತ್ತದೆ.",
+  "Last time: {time}.": "ಕಳೆದ ಬಾರಿ: {time}.", "tomorrow {time}": "ನಾಳೆ {time}", "{n} min": "{n} ನಿಮಿಷ", "{n} h": "{n} ಗಂಟೆ",
+  "Water used at each hour of the day (average of the last two weeks).": "ದಿನದ ಪ್ರತಿ ಗಂಟೆಯಲ್ಲಿ ಬಳಸಿದ ನೀರು (ಕಳೆದ ಎರಡು ವಾರಗಳ ಸರಾಸರಿ).",
+  "Water use by hour": "ಗಂಟೆಯ ಪ್ರಕಾರ ನೀರಿನ ಬಳಕೆ", "per hour": "ಗಂಟೆಗೆ", "Busiest hour: {time}": "ಅತ್ಯಂತ ಬ್ಯುಸಿ ಸಮಯ: {time}", "now": "ಈಗ",
+  "Pump health": "ಪಂಪ್ ಆರೋಗ್ಯ", "Good": "ಉತ್ತಮ", "Keep an eye on it": "ಗಮನವಿಡಿ", "Needs a check": "ಪರಿಶೀಲನೆ ಬೇಕು", "Learning": "ಕಲಿಯುತ್ತಿದೆ",
+  "Fills now": "ಈಗಿನ ತುಂಬುವ ವೇಗ", "When it was new / serviced": "ಹೊಸದಾಗಿದ್ದಾಗ / ಸರ್ವಿಸ್ ನಂತರ", "{n} runs measured": "{n} ಬಾರಿ ಅಳೆಯಲಾಗಿದೆ",
+  "{n} runs without water in 30 days": "30 ದಿನಗಳಲ್ಲಿ {n} ಬಾರಿ ನೀರಿಲ್ಲದೆ ಓಡಿದೆ", "Filling speed, week by week": "ತುಂಬುವ ವೇಗ, ವಾರದಿಂದ ವಾರಕ್ಕೆ",
+  "runs": "ಬಾರಿ", "no runs": "ಓಡಿಲ್ಲ",
+  "Measured from how fast the overhead tank rises while the motor runs. Water used during a run makes it look a little slower.": "ಮೋಟರ್ ಓಡುವಾಗ ಮೇಲಿನ ಟ್ಯಾಂಕ್ ಎಷ್ಟು ವೇಗವಾಗಿ ತುಂಬುತ್ತದೆ ಎಂಬುದರಿಂದ ಅಳೆಯಲಾಗಿದೆ. ಆ ಸಮಯದಲ್ಲಿ ನೀರು ಬಳಸಿದರೆ ವೇಗ ಸ್ವಲ್ಪ ಕಡಿಮೆ ಕಾಣುತ್ತದೆ.",
+  "When your home uses water": "ನಿಮ್ಮ ಮನೆಯಲ್ಲಿ ನೀರು ಯಾವಾಗ ಬಳಕೆಯಾಗುತ್ತದೆ", "The pattern appears after a few hours of readings.": "ಕೆಲವು ಗಂಟೆಗಳ ರೀಡಿಂಗ್ ನಂತರ ಮಾದರಿ ಕಾಣುತ್ತದೆ.",
+  "The ground tank is too low for the pump.": "ಕೆಳಗಿನ ಟ್ಯಾಂಕ್ ಪಂಪ್‌ಗೆ ತುಂಬಾ ಕಡಿಮೆಯಿದೆ.", "Automatic control is paused.": "ಸ್ವಯಂಚಾಲಿತ ನಿಯಂತ್ರಣ ನಿಲ್ಲಿಸಲಾಗಿದೆ.",
+  "The motor stopped with a fault.": "ದೋಷದಿಂದ ಮೋಟರ್ ನಿಂತಿದೆ.",
+  "Still learning how this home uses water (needs a few hours of readings).": "ಈ ಮನೆಯಲ್ಲಿ ನೀರಿನ ಬಳಕೆಯನ್ನು ಇನ್ನೂ ಕಲಿಯುತ್ತಿದ್ದೇವೆ (ಕೆಲವು ಗಂಟೆಗಳ ರೀಡಿಂಗ್ ಬೇಕು).",
+  "No overhead tank sensor.": "ಮೇಲಿನ ಟ್ಯಾಂಕ್ ಸೆನ್ಸರ್ ಇಲ್ಲ.", "No reading from the overhead tank yet.": "ಮೇಲಿನ ಟ್ಯಾಂಕ್‌ನಿಂದ ಇನ್ನೂ ರೀಡಿಂಗ್ ಇಲ್ಲ.",
+  "Learning: the score appears after about 6 motor runs of 4 minutes or more.": "ಕಲಿಯುತ್ತಿದೆ: 4 ನಿಮಿಷ ಅಥವಾ ಹೆಚ್ಚಿನ ಸುಮಾರು 6 ಮೋಟರ್ ಓಟಗಳ ನಂತರ ಅಂಕ ಕಾಣುತ್ತದೆ.",
+});
+
+// AI helper (0.7.0)
+Object.assign(hi, {
+  "Ask AI": "AI से पूछें", "Close": "बंद करें", "About": "किसके बारे में", "There is no controller to ask about yet.": "अभी पूछने के लिए कोई कंट्रोलर नहीं है।",
+  "Ask about your tanks, motor, alerts or water use. The answer comes from this site's own records.": "अपनी टंकियों, मोटर, अलर्ट या पानी के उपयोग के बारे में पूछें। जवाब इसी साइट के रिकॉर्ड से आता है।",
+  "Why did the motor start last time?": "पिछली बार मोटर क्यों चालू हुई?", "Is anything wrong with my system?": "क्या मेरे सिस्टम में कोई गड़बड़ है?",
+  "How much water did I use this week?": "इस हफ़्ते मैंने कितना पानी इस्तेमाल किया?", "When will the motor start next?": "मोटर अगली बार कब चालू होगी?",
+  "Looking at the records…": "रिकॉर्ड देख रहे हैं…", "Type your question…": "अपना सवाल लिखें…", "Your question": "आपका सवाल", "Send": "भेजें",
+  "Answers are written by AI (Claude) from your site's data and can be wrong. For electrical work, call your technician.": "जवाब AI (Claude) आपकी साइट के डेटा से लिखता है और गलत हो सकते हैं। बिजली के काम के लिए अपने तकनीशियन को बुलाएँ।",
+});
+Object.assign(mr, {
+  "Ask AI": "AI ला विचारा", "Close": "बंद करा", "About": "कशाबद्दल", "There is no controller to ask about yet.": "विचारण्यासाठी अजून कोणताही कंट्रोलर नाही.",
+  "Ask about your tanks, motor, alerts or water use. The answer comes from this site's own records.": "तुमच्या टाक्या, मोटर, अलर्ट किंवा पाणी वापराबद्दल विचारा. उत्तर याच साइटच्या नोंदींवरून येते.",
+  "Why did the motor start last time?": "मागच्या वेळी मोटर का सुरू झाली?", "Is anything wrong with my system?": "माझ्या सिस्टममध्ये काही बिघाड आहे का?",
+  "How much water did I use this week?": "या आठवड्यात मी किती पाणी वापरले?", "When will the motor start next?": "मोटर पुढच्या वेळी कधी सुरू होईल?",
+  "Looking at the records…": "नोंदी पाहत आहोत…", "Type your question…": "तुमचा प्रश्न लिहा…", "Your question": "तुमचा प्रश्न", "Send": "पाठवा",
+  "Answers are written by AI (Claude) from your site's data and can be wrong. For electrical work, call your technician.": "उत्तरे AI (Claude) तुमच्या साइटच्या डेटावरून लिहिते आणि ती चुकीची असू शकतात. विजेच्या कामासाठी तुमच्या तंत्रज्ञांना बोलवा.",
+});
+Object.assign(kn, {
+  "Ask AI": "AI ಅನ್ನು ಕೇಳಿ", "Close": "ಮುಚ್ಚಿ", "About": "ಯಾವುದರ ಬಗ್ಗೆ", "There is no controller to ask about yet.": "ಕೇಳಲು ಇನ್ನೂ ಯಾವುದೇ ಕಂಟ್ರೋಲರ್ ಇಲ್ಲ.",
+  "Ask about your tanks, motor, alerts or water use. The answer comes from this site's own records.": "ನಿಮ್ಮ ಟ್ಯಾಂಕ್‌ಗಳು, ಮೋಟರ್, ಎಚ್ಚರಿಕೆಗಳು ಅಥವಾ ನೀರಿನ ಬಳಕೆಯ ಬಗ್ಗೆ ಕೇಳಿ. ಉತ್ತರ ಇದೇ ಸೈಟ್‌ನ ದಾಖಲೆಗಳಿಂದ ಬರುತ್ತದೆ.",
+  "Why did the motor start last time?": "ಕಳೆದ ಬಾರಿ ಮೋಟರ್ ಏಕೆ ಆನ್ ಆಯಿತು?", "Is anything wrong with my system?": "ನನ್ನ ವ್ಯವಸ್ಥೆಯಲ್ಲಿ ಏನಾದರೂ ತೊಂದರೆ ಇದೆಯೇ?",
+  "How much water did I use this week?": "ಈ ವಾರ ನಾನು ಎಷ್ಟು ನೀರು ಬಳಸಿದೆ?", "When will the motor start next?": "ಮೋಟರ್ ಮುಂದಿನ ಬಾರಿ ಯಾವಾಗ ಆನ್ ಆಗುತ್ತದೆ?",
+  "Looking at the records…": "ದಾಖಲೆಗಳನ್ನು ನೋಡುತ್ತಿದ್ದೇವೆ…", "Type your question…": "ನಿಮ್ಮ ಪ್ರಶ್ನೆ ಬರೆಯಿರಿ…", "Your question": "ನಿಮ್ಮ ಪ್ರಶ್ನೆ", "Send": "ಕಳುಹಿಸಿ",
+  "Answers are written by AI (Claude) from your site's data and can be wrong. For electrical work, call your technician.": "ಉತ್ತರಗಳನ್ನು AI (Claude) ನಿಮ್ಮ ಸೈಟ್‌ನ ಡೇಟಾದಿಂದ ಬರೆಯುತ್ತದೆ ಮತ್ತು ತಪ್ಪಾಗಿರಬಹುದು. ವಿದ್ಯುತ್ ಕೆಲಸಕ್ಕಾಗಿ ನಿಮ್ಮ ತಂತ್ರಜ್ಞರನ್ನು ಕರೆಯಿರಿ.",
+});
+
+// Energy and flow meters (0.7.0)
+Object.assign(hi, {
+  "Mains voltage out of range ({v} V): the motor is kept off until it is normal.": "बिजली का वोल्टेज सही सीमा से बाहर है ({v} V): सामान्य होने तक मोटर बंद रखी गई है।",
+  "Mains voltage": "बिजली का वोल्टेज", "Motor current": "मोटर का करंट", "Power": "बिजली खपत", "Energy meter not answering": "एनर्जी मीटर जवाब नहीं दे रहा",
+  "Flow": "बहाव", "Pumping {n} L/min": "{n} लीटर/मिनट पंप हो रहा है",
+  "Electricity measured by the energy meter.": "बिजली एनर्जी मीटर से नापी गई।", "Water measured by the flow meter.": "पानी फ़्लो मीटर से नापा गया।",
+});
+Object.assign(mr, {
+  "Mains voltage out of range ({v} V): the motor is kept off until it is normal.": "विजेचा व्होल्टेज योग्य मर्यादेबाहेर आहे ({v} V): तो सामान्य होईपर्यंत मोटर बंद ठेवली आहे.",
+  "Mains voltage": "विजेचा व्होल्टेज", "Motor current": "मोटरचा करंट", "Power": "वीज वापर", "Energy meter not answering": "एनर्जी मीटर उत्तर देत नाही",
+  "Flow": "प्रवाह", "Pumping {n} L/min": "{n} लिटर/मिनिट पंप होत आहे",
+  "Electricity measured by the energy meter.": "वीज एनर्जी मीटरने मोजली.", "Water measured by the flow meter.": "पाणी फ्लो मीटरने मोजले.",
+});
+Object.assign(kn, {
+  "Mains voltage out of range ({v} V): the motor is kept off until it is normal.": "ವಿದ್ಯುತ್ ವೋಲ್ಟೇಜ್ ಸುರಕ್ಷಿತ ಮಿತಿಯ ಹೊರಗಿದೆ ({v} V): ಸಾಮಾನ್ಯವಾಗುವವರೆಗೆ ಮೋಟರ್ ಆಫ್ ಇರುತ್ತದೆ.",
+  "Mains voltage": "ವಿದ್ಯುತ್ ವೋಲ್ಟೇಜ್", "Motor current": "ಮೋಟರ್ ಕರೆಂಟ್", "Power": "ವಿದ್ಯುತ್ ಬಳಕೆ", "Energy meter not answering": "ಎನರ್ಜಿ ಮೀಟರ್ ಉತ್ತರಿಸುತ್ತಿಲ್ಲ",
+  "Flow": "ಹರಿವು", "Pumping {n} L/min": "ನಿಮಿಷಕ್ಕೆ {n} ಲೀಟರ್ ಪಂಪ್ ಆಗುತ್ತಿದೆ",
+  "Electricity measured by the energy meter.": "ವಿದ್ಯುತ್ ಅನ್ನು ಎನರ್ಜಿ ಮೀಟರ್ ಅಳೆದಿದೆ.", "Water measured by the flow meter.": "ನೀರನ್ನು ಫ್ಲೋ ಮೀಟರ್ ಅಳೆದಿದೆ.",
+});
+
 export const DICT = { hi, mr, kn };

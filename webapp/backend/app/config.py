@@ -115,3 +115,10 @@ def _find_esptool() -> str:
 
 ARDUINO_CLI = _find_arduino_cli()
 ESPTOOL = _find_esptool()
+
+# AI helper (assistant.py): answers questions about a site with Claude. Off until an Anthropic API key is set.
+ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "").strip()
+ASSISTANT_ENABLED = os.getenv("ASSISTANT_ENABLED", "1").lower() not in ("0", "false", "no", "off")
+ASSISTANT_MODEL = os.getenv("ASSISTANT_MODEL", "claude-opus-5-5").strip()
+ASSISTANT_EFFORT = os.getenv("ASSISTANT_EFFORT", "medium").strip()          # low / medium / high
+ASSISTANT_DAILY_LIMIT = int(os.getenv("ASSISTANT_DAILY_LIMIT", "40"))       # questions per login per day

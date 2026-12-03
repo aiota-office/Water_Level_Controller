@@ -49,6 +49,17 @@ class User(Base):
     # Summary email for owners: None = off, "daily" or "weekly"
     summary: Mapped[str | None] = mapped_column(String(10), nullable=True)
     last_summary_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    # Two-step login (an authenticator app's 6-digit code after the password). The secret is set while it is being
+    # turned on (pending) and kept once the first code worked; recovery codes are kept only as hashes.
+    totp_secret: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    totp_pending: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    totp_on_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    totp_last_step: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    recovery_hashes: Mapped[list | None] = mapped_column(JSON, nullable=True)
+
+    @property
+    def two_step(self) -> bool:
+        return bool(self.totp_on_at and self.totp_secret)
 
 
 class Device(Base):
@@ -98,6 +109,23 @@ class Reading(Base):
     flags: Mapped[int] = mapped_column(Integer, default=0)  # bit0 sensor error, bit1 overflow, bit2 not calibrated
     rssi: Mapped[int] = mapped_column(Integer, default=0)
     ts: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, index=True)
+
+
+class MeterSample(Base):
+    """Readings of the optional energy meter (PZEM-004T) and flow meter on a motor controller (firmware 0.3.14+),
+    kept about once a minute and whenever the motor starts or stops. kwh and litres are the meters' running totals
+    (they can start again from 0 after a power cut; the usage sums only count increases)."""
+    __tablename__ = "meter_samples"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    controller_id: Mapped[str] = mapped_column(String(40), index=True)
+    ts: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, index=True)
+    volts: Mapped[float | None] = mapped_column(Float, nullable=True)
+    amps: Mapped[float | None] = mapped_column(Float, nullable=True)
+    watts: Mapped[float | None] = mapped_column(Float, nullable=True)
+    kwh: Mapped[float | None] = mapped_column(Float, nullable=True)
+    lpm: Mapped[float | None] = mapped_column(Float, nullable=True)
+    litres: Mapped[float | None] = mapped_column(Float, nullable=True)
 
 
 class MotorEvent(Base):
@@ -292,6 +320,27 @@ class FirmwareTemplate(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, index=True)
 
 
+class Rollout(Base):
+    """A step-by-step firmware update over Wi-Fi (see rollout.py): a small first group, a watch period, then the rest.
+    `devices` holds each controller's part: wave (1 = first group), state, the version it ran before, a message."""
+    __tablename__ = "rollouts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(10), default="motor")
+    template_id: Mapped[int | None] = mapped_column(ForeignKey("firmware_templates.id"), nullable=True)
+    version: Mapped[str] = mapped_column(String(20))
+    first_pct: Mapped[int] = mapped_column(Integer, default=10)
+    soak_min: Mapped[int] = mapped_column(Integer, default=30)
+    state: Mapped[str] = mapped_column(String(10), default="first", index=True)   # first / watching / rest / done / stopped
+    devices: Mapped[dict] = mapped_column(JSON, default=dict)
+    base_url: Mapped[str] = mapped_column(String(300), default="")                 # where controllers download from
+    reason: Mapped[str] = mapped_column(String(300), default="")
+    created_by_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+    watch_until: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+
+
 class AuditEvent(Base):
     """Who changed what, and when. One row for every change made through the web app (by any login) and for every
     login attempt. The actor is copied as it was (id, role, email), with no foreign key, so the history stays readable
@@ -327,6 +376,23 @@ class Announcement(Base):
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_by_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+
+
+class Enquiry(Base):
+    """A question sent from the form in the home page footer (no login). The admin reads them under Enquiries."""
+    __tablename__ = "enquiries"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    contact: Mapped[str] = mapped_column(String(200))          # phone number or email, as typed
+    topic: Mapped[str] = mapped_column(String(30), default="general")
+    message: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(10), default="new", index=True)   # new / done
+    note: Mapped[str] = mapped_column(String(300), default="")                    # the admin's note
+    ip: Mapped[str] = mapped_column(String(64), default="")
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, index=True)
+    handled_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    handled_by_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
 class AppSetting(Base):

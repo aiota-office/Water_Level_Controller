@@ -4,6 +4,7 @@ import {
 } from "../../components/common.jsx";
 import { DateFilter, Pager, usePaged } from "../../components/Pager.jsx";
 import { UsageCard } from "./OwnerExtras.jsx";
+import { PumpHealthCard, UsePatternCard, useSmart } from "../../components/SmartCards.jsx";
 import { ControllerPicker, NoController, useController } from "./useController.jsx";
 
 const RANGES = [["1", "24 h"], ["7", "7 days"], ["30", "30 days"]];
@@ -27,6 +28,7 @@ function Report({ dev, days }) {
   const [readings] = useLoad(`/api/devices/${dev.device_id}/readings?hours=${days * 24}`, 60000);
   const [a] = useLoad(`/api/analytics?controller=${dev.device_id}&days=${days}`, 60000);
   const [usage] = useLoad(`/api/devices/${dev.device_id}/usage`, 60000);
+  const smart = useSmart(dev.device_id);
   const [hist] = useLoad(`/api/analytics?controller=${dev.device_id}&days=30`, 120000);   // the lists below always look back 30 days
   const shortDate = (d) => new Date(d + "T00:00").toLocaleDateString([], { day: "numeric", month: "short" });
   return (
@@ -37,6 +39,10 @@ function Report({ dev, days }) {
         { label: "Average run per day", value: a ? minutesText(a.total_run_minutes / days) : "—" },
       ]} />
       <UsageCard usage={usage} />
+      <div className="sm-two">
+        <PumpHealthCard smart={smart} />
+        <UsePatternCard smart={smart} />
+      </div>
       <section className="card">
         <h2>Water level history</h2>
         <h3>Overhead tank</h3>

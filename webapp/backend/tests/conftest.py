@@ -6,4 +6,5 @@ tests count accounts on a fresh database, so the admin tests run last.
 
 
 def pytest_collection_modifyitems(items):
-    items.sort(key=lambda item: "test_admin.py" in item.nodeid)    # stable sort: everything else keeps its order
+    # stable sort: the older tests first (they count accounts on a fresh database), then the admin and 0.7.0 feature tests
+    items.sort(key=lambda item: any(name in item.nodeid for name in ("test_admin.py", "test_features.py")))

@@ -13,7 +13,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .models import Alert, Device, MotorEvent, Reading, User, utcnow
+from .models import Alert, Device, MeterSample, MotorEvent, Reading, User, utcnow
 
 log = logging.getLogger("wlc.insights")
 
@@ -130,6 +130,24 @@ def litres_filled(runs, readings: list[Reading], capacity_l: float | None, since
     return round(pct, 1), (round(pct / 100 * capacity_l) if capacity_l else None)
 
 
+def _rise(values: list[float]) -> float | None:
+    """How much a running total went up, ignoring drops (the meter started again from 0 after a power cut)."""
+    vals = [v for v in values if v is not None]
+    if len(vals) < 2:
+        return None
+    return sum(b - a for a, b in zip(vals, vals[1:]) if b > a)
+
+
+def measured(db: Session, dev: Device, since: datetime) -> dict:
+    """Units of electricity and litres from the energy / flow meter since `since` (None when there is no meter data)."""
+    rows = db.execute(select(MeterSample.kwh, MeterSample.litres).where(
+        MeterSample.controller_id == dev.device_id, MeterSample.ts >= since).order_by(MeterSample.ts)).all()
+    if not rows:
+        return {"units": None, "litres": None}
+    units, litres = _rise([r[0] for r in rows]), _rise([r[1] for r in rows])
+    return {"units": round(units, 2) if units is not None else None, "litres": round(litres) if litres is not None else None}
+
+
 def usage(db: Session, dev: Device, now: datetime | None = None) -> dict:
     """Motor hours, starts, litres filled and electricity for today, the last 7 days and this month."""
     from .routers.stats import _motor_minutes
@@ -151,8 +169,14 @@ def usage(db: Session, dev: Device, now: datetime | None = None) -> dict:
         minutes, starts = _motor_minutes(events, since, now)
         pct, litres = litres_filled(_runs(events, since, now), readings, caps.get(tank), since)
         units = round(kw * minutes / 60, 2) if kw else None
+        m = measured(db, dev, since)
+        if m["units"] is not None:
+            units = m["units"]                   # the energy meter's own figure beats the estimate
+        if m["litres"] is not None:
+            litres = m["litres"]                 # and the flow meter's
         out[name] = {"minutes": minutes, "starts": starts, "rise_pct": pct, "litres": litres, "units": units,
-                     "cost": round(units * s["tariff"], 2) if units is not None and s["tariff"] else None}
+                     "cost": round(units * s["tariff"], 2) if units is not None and s["tariff"] else None,
+                     "measured": {"units": m["units"] is not None, "litres": m["litres"] is not None}}
     return {"periods": out, "motor_hp": s["motor_hp"], "kw": kw, "tariff": s["tariff"], "capacity_l": caps.get(tank), "tank": tank}
 
 

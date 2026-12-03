@@ -103,9 +103,22 @@ def login_ok(email: str, ip: str) -> None:
 password_check = FailureLimiter(config.LOGIN_MAX_FAILURES, _WINDOW)
 
 
+# The public enquiry form: a few questions per address per hour (every send counts)
+enquiry_limit = FailureLimiter(5, 3600)
+
+
+def check_enquiry(ip: str) -> None:
+    wait = enquiry_limit.wait_seconds(ip)
+    if wait:
+        minutes = math.ceil(wait / 60)
+        raise HTTPException(429, f"You have sent several questions already. Please try again in {minutes} minute{'s' if minutes != 1 else ''}.",
+                            headers={"Retry-After": str(wait)})
+    enquiry_limit.fail(ip)
+
+
 def reset_all() -> None:
     """For the tests."""
-    for limiter in (by_account, by_address, by_email, password_check):
+    for limiter in (by_account, by_address, by_email, password_check, enquiry_limit):
         limiter.reset()
 
 

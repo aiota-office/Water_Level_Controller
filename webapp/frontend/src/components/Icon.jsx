@@ -48,6 +48,13 @@ const PATHS = {
   database: "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zm0 0v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3",
   megaphone: "M3 10v4h4l7 5V5L7 10zm14-2a5 5 0 0 1 0 8",
   x: "M6 6l12 12M18 6L6 18",
+  monitor: "M3 4h18v12H3zM8 20h8M12 16v4",
+  qr: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h3v3M20 20v.01",
+  sparkle: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.7 1.8L21.5 17.5l-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z",
+  key: "M14.5 9.5a4 4 0 1 0-3.4 3.95L4 20.5V22h3v-2h2v-2h2l1.6-1.6M15.5 7.5h.01",
+  layers: "M12 3l9 5-9 5-9-5zM3 13l9 5 9-5",
+  fullscreen: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
+  send: "M4 12l16-8-6 16-3-7z",
 };
 
 export default function Icon({ name, size = 20 }) {

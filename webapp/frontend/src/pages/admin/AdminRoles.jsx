@@ -52,7 +52,7 @@ export default function AdminRoles() {
             {MATRIX.map(([label, ...cells]) => (
               <tr key={label}><td>{label}</td>{cells.map((c, i) => {
                 const [icon, text, cls] = MARK[c];
-                return <td key={i} className={`mark mark-${cls}`} title={text}><Icon name={icon} size={16} /><span className="sr-only">{text}</span></td>;
+                return <td key={i} className={`rm-mark rm-${cls}`} title={text}><Icon name={icon} size={16} /><span className="sr-only">{text}</span></td>;
               })}</tr>
             ))}
           </tbody>

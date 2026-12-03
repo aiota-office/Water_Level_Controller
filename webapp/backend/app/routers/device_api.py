@@ -16,7 +16,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import Command, Device, DeviceEvent, MotorEvent, Reading, utcnow
+from ..models import Command, Device, DeviceEvent, MeterSample, MotorEvent, Reading, utcnow
 from ..schemas import DeviceReport
 from ..security import mask_command, verify_secret
 
@@ -28,6 +28,7 @@ LIVE_HOLD_S = 45           # stay fast this long after the dashboard last asked
 MAX_COMMANDS_PER_REPLY = 5
 KEEP_DELTA_PCT = 0.5       # a sensor reading is stored when the level moved by this much ...
 KEEP_EVERY_S = 60          # ... or when this long has passed since the last stored one
+METER_EVERY_S = 60         # energy / flow meter readings: one a minute, plus at each motor start and stop
 
 _watched: dict[str, float] = {}  # controller ID -> time.monotonic() when a live dashboard last polled it
 
@@ -276,6 +277,21 @@ def process_report(db: Session, device_id: str, device_key: str, body: DeviceRep
         dev.status["wifi_spare"] = body.wifi_spare or ""
     if body.ota is not None:
         dev.status["ota"] = body.ota.model_dump()
+    # 3b. Energy and flow meters (firmware 0.3.14+): latest values for the dashboards, one row a minute for the history
+    if body.meter is not None:
+        dev.status["meter"] = body.meter.model_dump()
+    if body.flow is not None:
+        dev.status["flow"] = body.flow.model_dump()
+    if (body.meter is not None and body.meter.ok) or body.flow is not None:
+        kept = prev.get("meter_kept") or 0
+        motor_changed = prev.get("motor", {}).get("on") != body.motor.on
+        if motor_changed or now.timestamp() - kept >= METER_EVERY_S:
+            m = body.meter if body.meter is not None and body.meter.ok else None
+            db.add(MeterSample(controller_id=controller_id, ts=now, volts=m.v if m else None, amps=m.a if m else None,
+                               watts=m.w if m else None, kwh=m.kwh if m else None,
+                               lpm=body.flow.lpm if body.flow else None, litres=body.flow.litres if body.flow else None))
+            kept = now.timestamp()
+        dev.status["meter_kept"] = kept
     if body.fw:
         dev.fw_version = body.fw
         from .firmware import ota_progress

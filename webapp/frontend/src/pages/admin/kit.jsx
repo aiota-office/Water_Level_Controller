@@ -25,10 +25,10 @@ export function usePaged(path, limit = 50, everyMs = 0) {
 }
 
 export function Pager({ offset, limit, total, setOffset }) {
-  if (!total || total <= limit) return total ? <div className="muted small pager-note">{total} in all</div> : null;
+  if (!total || total <= limit) return total ? <div className="muted small admin-pager-note">{total} in all</div> : null;
   const end = Math.min(total, offset + limit);
   return (
-    <div className="pager">
+    <div className="admin-pager">
       <span className="muted small">{offset + 1}–{end} of {total}</span>
       <button type="button" className="ghost" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - limit))}>Previous</button>
       <button type="button" className="ghost" disabled={end >= total} onClick={() => setOffset(offset + limit)}>Next</button>

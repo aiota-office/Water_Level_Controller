@@ -52,6 +52,7 @@ class UserOut(BaseModel):
     parent_id: int | None = None       # family member of this owner
     can_control: bool | None = None    # family member: False = view only
     summary: str | None = None         # owner's summary email: None / daily / weekly
+    two_step: bool = False             # asks for an authenticator app's code after the password
 
 
 class LoginOut(BaseModel):
@@ -324,6 +325,23 @@ class EventReport(BaseModel):
     ago_s: int | None = None  # else: how long ago (same boot)
 
 
+class MeterReport(BaseModel):
+    """Energy meter on the motor controller (PZEM-004T, firmware 0.3.14+)."""
+    ok: bool = False
+    v: float | None = None       # mains volts
+    a: float | None = None       # motor amps
+    w: float | None = None       # watts
+    kwh: float | None = None     # the meter's running total
+    hz: float | None = None
+    pf: float | None = None
+    volt_bad: bool = False       # outside SET VMIN / VMAX: the controller keeps the motor off
+
+
+class FlowReport(BaseModel):
+    lpm: float | None = None     # litres per minute now
+    litres: float | None = None  # running total since the controller started
+
+
 class DeviceReport(BaseModel):
     fw: str = ""
     uptime: int = 0
@@ -337,6 +355,8 @@ class DeviceReport(BaseModel):
     last_cmd: int | None = None  # newest command ID the controller has taken (firmware 0.3.3+)
     ota: OtaReport | None = None              # firmware 0.3.6+
     events: list[EventReport] = []            # event log entries not confirmed yet (firmware 0.3.6+)
+    meter: MeterReport | None = None          # energy meter, when fitted (firmware 0.3.14+)
+    flow: FlowReport | None = None            # flow meter, when fitted (firmware 0.3.14+)
 
 
 # ---- Developer firmware builder ----

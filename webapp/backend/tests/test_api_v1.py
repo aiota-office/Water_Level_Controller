@@ -269,7 +269,7 @@ def test_docs_list_only_the_versioned_paths(client):
     spec = client.get("/openapi.json").json()
     assert spec["paths"] and all(p.startswith("/api/v1/") for p in spec["paths"])
     assert "/api/v1/auth/login" in spec["paths"] and "/api/v1/auth/refresh" in spec["paths"]
-    assert spec["info"]["version"] == "0.3.0" and "/api/v1" in spec["info"]["description"]
+    assert spec["info"]["version"] == "0.7.0" and "/api/v1" in spec["info"]["description"]
     assert client.get("/docs").status_code == 200
 
 

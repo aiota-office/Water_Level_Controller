@@ -2,7 +2,7 @@
 // role can do, and the sign-in form.
 import Brand from "../components/Brand.jsx";
 import { useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth.jsx";
 import Icon from "../components/Icon.jsx";
 import LoginBackdrop from "../components/LoginBackdrop.jsx";
@@ -28,25 +28,36 @@ const WAVE = "M0 50 Q150 0 300 50 T600 50 T900 50 T1200 50 V100 H0 Z";   // two 
 
 export default function RoleLogin({ role }) {
   const r = ROLES[role];
-  const { user, login } = useAuth();
+  const { user, login, loginTwoStep } = useAuth();
   const nav = useNavigate();
+  const [params] = useSearchParams();
+  const next = params.get("next");
+  const goTo = next && next.startsWith("/") && !next.startsWith("//") ? next : `/${role}`;   // e.g. back to a scanned QR sticker
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [ticket, setTicket] = useState("");        // set after a right password when two-step login is on
+  const [code, setCode] = useState("");
 
-  if (user && user.role === role) return <Navigate to={`/${role}`} replace />;
+  if (user && user.role === role) return <Navigate to={goTo} replace />;
 
   async function submit(e) {
     e.preventDefault();
     setBusy(true);
     setError("");
     try {
-      await login(email, password, role);
-      nav(`/${role}`);
+      if (ticket) {
+        await loginTwoStep(ticket, code);
+      } else {
+        const r = await login(email, password, role);
+        if (r.twoStep) { setTicket(r.ticket); setCode(""); setBusy(false); return; }
+      }
+      nav(goTo);
     } catch (err) {
       setError(err.message);
+      if (ticket && /took too long/i.test(err.message)) { setTicket(""); setPassword(""); }   // the ticket ran out: password again
     } finally {
       setBusy(false);
     }
@@ -89,22 +100,38 @@ export default function RoleLogin({ role }) {
           <h1 className="lg-title">{WELCOME[role]}</h1>
           <p className="muted small lg-hint">{HINT[role]}</p>
 
-          <label>Email
-            <span className="lg-input">
-              <Icon name="mail" size={18} />
-              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus autoComplete="username" placeholder="you@example.com" />
-            </span>
-          </label>
-          <label>Password
-            <span className="lg-input">
-              <Icon name="lock" size={18} />
-              <input type={show ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" placeholder="Your password" />
-              <button type="button" className="lg-eye" onClick={() => setShow(!show)} aria-pressed={show}>{show ? "Hide" : "Show"}</button>
-            </span>
-          </label>
+          {!ticket ? (
+            <>
+              <label>Email
+                <span className="lg-input">
+                  <Icon name="mail" size={18} />
+                  <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus autoComplete="username" placeholder="you@example.com" />
+                </span>
+              </label>
+              <label>Password
+                <span className="lg-input">
+                  <Icon name="lock" size={18} />
+                  <input type={show ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" placeholder="Your password" />
+                  <button type="button" className="lg-eye" onClick={() => setShow(!show)} aria-pressed={show}>{show ? "Hide" : "Show"}</button>
+                </span>
+              </label>
+            </>
+          ) : (
+            <>
+              <label>Code from your authenticator app
+                <span className="lg-input">
+                  <Icon name="shield" size={18} />
+                  <input value={code} onChange={(e) => setCode(e.target.value)} required autoFocus autoComplete="one-time-code" inputMode="text"
+                    maxLength={20} placeholder="6-digit code" aria-describedby="lg-code-help" />
+                </span>
+              </label>
+              <p className="muted small" id="lg-code-help">Open the app on your phone and type the newest 6-digit code. Lost your phone? Type one of your recovery codes instead.</p>
+              <button type="button" className="forgot-link small lg-linkbtn" onClick={() => { setTicket(""); setCode(""); setError(""); }}>Use a different account</button>
+            </>
+          )}
           {error && <div className="msg error" role="alert">{error}</div>}
           <button type="submit" className={`lg-submit ${busy ? "busy" : ""}`} disabled={busy}>
-            {busy ? <><span className="lg-spin" aria-hidden="true" /> Signing in…</> : <>Log in as {r.short} <Icon name="next" size={16} /></>}
+            {busy ? <><span className="lg-spin" aria-hidden="true" /> Signing in…</> : ticket ? <>Confirm and log in <Icon name="next" size={16} /></> : <>Log in as {r.short} <Icon name="next" size={16} /></>}
           </button>
           {role === "owner" && <Link to={`/${role}/forgot`} className="forgot-link small">Forgot password?</Link>}
 

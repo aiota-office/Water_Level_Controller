@@ -39,7 +39,9 @@ export function UsageCard({ usage }) {
           {needMotor && t("Ask your technician to enter the motor power (HP) and your electricity rate to see units and cost.")}
         </p>
       )}
-      <p className="muted small">{t("These are estimates from the tank level and the motor's run time.")}</p>
+      <p className="muted small">{p.measured?.units || p.measured?.litres
+        ? `${p.measured.units ? t("Electricity measured by the energy meter.") : ""} ${p.measured.litres ? t("Water measured by the flow meter.") : ""}`.trim()
+        : t("These are estimates from the tank level and the motor's run time.")}</p>
     </section>
   );
 }

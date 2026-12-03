@@ -32,12 +32,23 @@ export function AuthProvider({ children }) {
     return () => { window.removeEventListener("wlc-logout", ended); window.removeEventListener("wlc-view-ended", viewOver); };
   }, []);
 
-  async function login(email, password, role) {
-    const res = await api("/api/auth/login", { method: "POST", body: { email, password, role } });
+  function start(res) {
     setToken(res.token);
     setRefreshToken(res.refresh_token);
     setUser(res.user);
     return res.user;
+  }
+  // Returns the user, or { twoStep: true, ticket } when the account asks for a code from an authenticator app next
+  async function login(email, password, role) {
+    const res = await api("/api/auth/login", { method: "POST", body: { email, password, role } });
+    if (res.two_step) return { twoStep: true, ticket: res.ticket };
+    return start(res);
+  }
+  async function loginTwoStep(ticket, code) {
+    return start(await api("/api/auth/login/two-step", { method: "POST", body: { ticket, code } }));
+  }
+  async function refreshUser() {
+    try { setUser(await api("/api/auth/me")); } catch { /* the next request will say if the login ended */ }
   }
   function logout() {
     if (isViewMode()) { endView(); return; }   // a "view as" tab: end the view only, never the admin's own login
@@ -54,7 +65,7 @@ export function AuthProvider({ children }) {
     return u;
   }
 
-  return <AuthCtx.Provider value={{ user, checking, login, logout, updateProfile }}>{children}</AuthCtx.Provider>;
+  return <AuthCtx.Provider value={{ user, checking, login, loginTwoStep, refreshUser, logout, updateProfile }}>{children}</AuthCtx.Provider>;
 }
 
 export function useAuth() {

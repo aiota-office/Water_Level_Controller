@@ -1,5 +1,5 @@
 /*
-  motor_controller.ino  -  Water Level Controller : Motor Controller Node  (v0.3.13)
+  motor_controller.ino  -  Water Level Controller : Motor Controller Node  (v0.3.14)
 
   Board   : ESP32 Dev Module (ESP32-WROOM-32E)
   Parts   : SX1278 LoRa 433 MHz (Ra-02) + 433 MHz antenna, 2 relays
@@ -47,6 +47,10 @@
     LoRa   SCK 18 | MISO 19 | MOSI 23 | NSS 5 | RST 27 | DIO0 26 | 3.3 V | GND
     Relay 1 (motor): Songle SRD-05VDC-SL-C module  IN -> GPIO 4 | VCC -> 5 V (VIN) | GND -> GND
     Relay 2 17 (spare, or STOP for a starter kit)      Status LED 2 (on-board)
+    Energy meter PZEM-004T v3.0 (optional): its TX -> GPIO 16, its RX -> GPIO 25, 5V -> 3.3 V, GND -> GND
+                    (feeding its TTL side from 3.3 V keeps its TX at 3.3 V for the ESP32). Its mains side and the
+                    current clamp around the motor's live wire must be wired by an electrician.
+    Flow meter (optional): signal -> GPIO 33 (through a 10k/20k divider if the sensor runs on 5 V), VCC, GND
 
   How the motor is switched  (SET MOTORTYPE, saved in flash)
     DIRECT     small motor (up to 1 HP, single phase): Relay 1 NO in the motor's live wire, with a
@@ -65,6 +69,19 @@
     from sensor : L,<networkId>,<sensorId>,<motorCtrlId>,<type G/O>,<seq>,<level x10>,<distance mm>,<flags>
                   [,<battery mV, -1 = not measured>,<RSSI of our last ACK at the sensor>]   (sensor 0.2.0+)
     ACK back    : A,<networkId>,<sensorId>,<seq>,<interval s (sensors before 0.3.0)>,<interval ms (0.3.0+)>
+
+  Optional extra sensors (0.3.14+), both OFF until turned on with SET (nothing changes for boards without them):
+    - Energy meter PZEM-004T v3.0 (100 A, with its current clamp): mains voltage, motor current, power, units (kWh).
+        SET METER ON|OFF              read the meter
+        SET VMIN <V> | 0              don't start / stop the motor when the mains voltage is below this (e.g. 180)
+        SET VMAX <V> | 0              ... or above this (e.g. 260). Starts again after 30 s back in range.
+        SET AMAX <A> | 0              overload: fault when the motor draws more than this for 3 s
+        SET DRYAMPS <A> | 0           dry run: fault when a running motor draws less than this for 20 s (a pump without
+                                      water draws less current); set it a little below the normal running current
+      The web app shows real electricity use instead of an estimate.
+    - Flow meter (hall-effect pulse sensor, e.g. YF-S201 / YF-DN25 / YF-DN40 on the delivery pipe): litres pumped.
+        SET FLOW ON|OFF               count its pulses
+        SET FLOWK <pulses per litre>  from the sensor's datasheet (YF-S201: 450)
 
   Watchdog (0.3.12+): if the program ever stops running, the controller restarts by itself within 15 s, with both
     relays OFF (so a freeze can never leave the motor running). The restart is logged as "watchdog".
@@ -88,7 +105,7 @@ extern "C" bool verifyRollbackLater();
 
 // ---------- Filled in by the Developer login. Leave "" to use the chip MAC ----------
 #define DEVICE_ID   ""
-#define FW_VERSION  "0.3.13"
+#define FW_VERSION  "0.3.14"
 
 // ---------- MQTT (must match MQTT_TOPIC_PREFIX in the web app's .env) ----------
 #define MQTT_PREFIX "wlc"
@@ -104,6 +121,9 @@ extern "C" bool verifyRollbackLater();
 #define RELAY1_PIN   4       // motor (Songle SRD-05VDC-SL-C module, IN pin)
 #define RELAY2_PIN  17       // spare; STOP button in STARTER mode
 #define LED_PIN      2
+#define METER_RX    16       // PZEM-004T TX -> ESP32 (optional energy meter, 0.3.14+)
+#define METER_TX    25       // ESP32 -> PZEM-004T RX
+#define FLOW_PIN    33       // flow meter pulses (optional)
 
 // Check your relay module: does the relay click when IN is HIGH (1) or LOW (0)?
 // High-trigger module -> 1.  Low-trigger module (most opto modules) -> 0.
@@ -174,6 +194,11 @@ struct Config {
   uint16_t noRiseMin;                     // dry-run stop after this many minutes without a rise (0 = off)
   uint8_t  motorType;                     // MOTOR_DIRECT / MOTOR_CONTACTOR / MOTOR_STARTER
   uint16_t pulseMs;                       // STARTER: how long START / STOP are "pressed"
+  bool     meterOn;                       // PZEM-004T energy meter fitted (0.3.14+)
+  float    vMin, vMax;                    // mains voltage window for the motor (0 = no limit)
+  float    aMax, dryAmps;                 // overload / dry-run current limits (0 = off)
+  bool     flowOn;                        // pulse flow meter fitted
+  float    flowK;                         // its pulses per litre
 } cfg;
 
 #define MOTOR_DIRECT    0
@@ -444,6 +469,13 @@ void loadConfig() {
   cfg.pass2      = prefs.getString("pass2", "");
   cfg.motorType  = prefs.getUChar("mtype", MOTOR_DIRECT);
   cfg.pulseMs    = prefs.getUShort("pulse", 1000);
+  cfg.meterOn    = prefs.getBool("meter", false);
+  cfg.vMin       = prefs.getFloat("vmin", 0);
+  cfg.vMax       = prefs.getFloat("vmax", 0);
+  cfg.aMax       = prefs.getFloat("amax", 0);
+  cfg.dryAmps    = prefs.getFloat("dryamps", 0);
+  cfg.flowOn     = prefs.getBool("flow", false);
+  cfg.flowK      = prefs.getFloat("flowk", 450);
   lastCmdId      = prefs.getUInt("lastcmd", 0);
   String s  = prefs.getString("sensors", "");   // "SN-A1B2C3:O;SN-D4E5F6:G"
   String sc = prefs.getString("sched", "");     // "360-390;1080-1110"
@@ -512,6 +544,13 @@ void saveConfig() {
   prefs.putUShort("norise", cfg.noRiseMin);
   prefs.putUChar("mtype", cfg.motorType);
   prefs.putUShort("pulse", cfg.pulseMs);
+  prefs.putBool("meter", cfg.meterOn);
+  prefs.putFloat("vmin", cfg.vMin);
+  prefs.putFloat("vmax", cfg.vMax);
+  prefs.putFloat("amax", cfg.aMax);
+  prefs.putFloat("dryamps", cfg.dryAmps);
+  prefs.putBool("flow", cfg.flowOn);
+  prefs.putFloat("flowk", cfg.flowK);
   prefs.putString("sensors", s);
   prefs.putString("sched", sc);
   prefs.end();
@@ -671,6 +710,97 @@ void handleLoRa() {
 //  Motor control (runs fully offline)
 // =====================================================================
 // STARTER: "press" a button for cfg.pulseMs, like a person would
+// =====================================================================
+//  Optional energy meter (PZEM-004T v3.0, Modbus RTU at 9600 baud) and flow meter (0.3.14+)
+// =====================================================================
+HardwareSerial meterPort(2);
+bool      meterStarted = false, meterWaiting = false, meterOk = false;
+uint32_t  meterAskedAt = 0, meterReadAt = 0;
+float     meterV = -1, meterA = -1, meterW = -1, meterHz = -1, meterPf = -1;
+double    meterKwh = -1;
+uint8_t   meterBuf[25]; uint8_t meterLen = 0;
+bool      voltBad = false;                 // mains voltage outside SET VMIN / VMAX (with a 5 s / 30 s settle)
+uint32_t  voltOutSince = 0, voltInSince = 0;
+uint32_t  overSince = 0, drySince = 0;     // current above AMAX / below DRYAMPS since (0 = not)
+const uint32_t METER_EVERY_MS = 2000, METER_STALE_MS = 10000;
+
+volatile uint32_t flowPulses = 0;
+uint32_t  flowLastPulses = 0, flowLastAt = 0;
+float     flowLpm = 0;
+bool      flowStarted = false;
+void IRAM_ATTR onFlowPulse() { flowPulses++; }
+
+uint16_t modbusCrc(const uint8_t* b, uint8_t n) {
+  uint16_t crc = 0xFFFF;
+  for (uint8_t i = 0; i < n; i++) {
+    crc ^= b[i];
+    for (uint8_t k = 0; k < 8; k++) crc = (crc & 1) ? (crc >> 1) ^ 0xA001 : crc >> 1;
+  }
+  return crc;
+}
+
+bool meterFresh() { return cfg.meterOn && meterOk && millis() - meterReadAt < METER_STALE_MS; }
+
+void meterTick() {
+  if (!cfg.meterOn) { meterOk = false; return; }
+  if (!meterStarted) { meterPort.begin(9600, SERIAL_8N1, METER_RX, METER_TX); meterStarted = true; }
+  uint32_t now = millis();
+  if (meterWaiting) {
+    while (meterPort.available() && meterLen < sizeof(meterBuf)) meterBuf[meterLen++] = meterPort.read();
+    if (meterLen >= sizeof(meterBuf)) {            // address, 0x04, 20 data bytes, CRC
+      meterWaiting = false;
+      uint16_t crc = modbusCrc(meterBuf, 23);
+      if (meterBuf[1] == 0x04 && meterBuf[2] == 20 && meterBuf[23] == (crc & 0xFF) && meterBuf[24] == (crc >> 8)) {
+        auto reg = [](uint8_t i) -> uint32_t { return ((uint32_t)meterBuf[3 + i * 2] << 8) | meterBuf[4 + i * 2]; };
+        meterV   = reg(0) / 10.0f;
+        meterA   = (reg(1) | (reg(2) << 16)) / 1000.0f;
+        meterW   = (reg(3) | (reg(4) << 16)) / 10.0f;
+        meterKwh = (reg(5) | (reg(6) << 16)) / 1000.0;
+        meterHz  = reg(7) / 10.0f;
+        meterPf  = reg(8) / 100.0f;
+        meterOk = true; meterReadAt = now;
+      }
+    } else if (now - meterAskedAt > 400) {
+      meterWaiting = false;                         // no (complete) answer: try again next time
+    }
+    return;
+  }
+  if (now - meterAskedAt < METER_EVERY_MS) return;
+  while (meterPort.available()) meterPort.read();   // drop anything left over
+  uint8_t q[8] = {0xF8, 0x04, 0x00, 0x00, 0x00, 0x0A, 0, 0};   // read the 10 measurement registers
+  uint16_t crc = modbusCrc(q, 6); q[6] = crc & 0xFF; q[7] = crc >> 8;
+  meterPort.write(q, 8);
+  meterAskedAt = now; meterWaiting = true; meterLen = 0;
+}
+
+// Mains voltage window: bad after 5 s outside it, good again after 30 s inside (5 V inside the limits)
+void voltageTick() {
+  uint32_t now = millis();
+  if (!meterFresh() || (cfg.vMin <= 0 && cfg.vMax <= 0)) { voltBad = false; voltOutSince = voltInSince = 0; return; }
+  bool out = (cfg.vMin > 0 && meterV < cfg.vMin) || (cfg.vMax > 0 && meterV > cfg.vMax);
+  bool safelyIn = (cfg.vMin <= 0 || meterV >= cfg.vMin + 5) && (cfg.vMax <= 0 || meterV <= cfg.vMax - 5);
+  if (out) { voltInSince = 0; if (!voltOutSince) voltOutSince = now; }
+  else     { voltOutSince = 0; if (safelyIn && !voltInSince) voltInSince = now; if (!safelyIn) voltInSince = 0; }
+  if (!voltBad && voltOutSince && now - voltOutSince >= 5000UL) {
+    voltBad = true; logEvent("mains voltage " + String(meterV, 0) + " V outside " + String(cfg.vMin, 0) + "-" + String(cfg.vMax, 0) + " V");
+  } else if (voltBad && voltInSince && now - voltInSince >= 30000UL) {
+    voltBad = false; logEvent("mains voltage back to normal (" + String(meterV, 0) + " V)");
+  }
+}
+
+void flowTick() {
+  if (!cfg.flowOn) return;
+  if (!flowStarted) { pinMode(FLOW_PIN, INPUT_PULLUP); attachInterrupt(digitalPinToInterrupt(FLOW_PIN), onFlowPulse, FALLING); flowStarted = true; flowLastAt = millis(); }
+  uint32_t now = millis();
+  if (now - flowLastAt < 2000) return;
+  uint32_t p = flowPulses;
+  float k = cfg.flowK > 0 ? cfg.flowK : 450;
+  flowLpm = (p - flowLastPulses) / k * 60000.0f / (now - flowLastAt);
+  flowLastPulses = p; flowLastAt = now;
+}
+
+float flowLitres() { return cfg.flowK > 0 ? flowPulses / cfg.flowK : 0; }
+
 void pulseRelay(uint8_t pin) {
   relayWrite(pin, true);
   delay(cfg.pulseMs);
@@ -746,8 +876,16 @@ void controlLogic() {
     else if (noRiseFault(ohLevel, now))           setFault("water not rising for " + String(cfg.noRiseMin) + " min - pump dry, no water at the source, or pipe blocked");
     else if (now - motorStartAt >= cfg.maxRunMin * 60000UL) setFault("max run time reached - check pump and pipes");
     else if (runReason == R_MANUAL && (int32_t)(now - manualUntil) >= 0) stopMotor("manual 20 min timeout");
+    else if (voltBad)                             stopMotor("mains voltage " + String(meterV, 0) + " V out of range");
+    else if (meterFresh() && cfg.aMax > 0 && meterA > cfg.aMax && (overSince ? now - overSince >= 3000UL : (overSince = now, false)))
+      setFault("overload: motor current " + String(meterA, 1) + " A above " + String(cfg.aMax, 1) + " A - check the pump and its wiring");
+    else if (meterFresh() && cfg.dryAmps > 0 && now - motorStartAt > 15000UL && meterA < cfg.dryAmps && (drySince ? now - drySince >= 20000UL : (drySince = now, false)))
+      setFault("dry run: motor current " + String(meterA, 1) + " A below " + String(cfg.dryAmps, 1) + " A - no water at the source or the pump lost its prime");
+    if (!meterFresh() || cfg.aMax <= 0 || meterA <= cfg.aMax) overSince = 0;
+    if (!meterFresh() || cfg.dryAmps <= 0 || meterA >= cfg.dryAmps) drySince = 0;
     return;
   }
+  overSince = drySince = 0;
 
   // ---------- Motor off: should it start? ----------
   RunReason want = R_NONE;
@@ -763,6 +901,7 @@ void controlLogic() {
   else if (gr >= 0 && !grOk)                   block = "ground sensor offline";
   else if (gr >= 0 && grLevel < 0)             block = "ground sensor error";
   else if (gr >= 0 && groundLowLatch)          block = "ground tank low";
+  else if (voltBad)                            block = "mains voltage " + String(meterV, 0) + " V out of range";
 
   if (block.length()) {
     if (pending != R_NONE) { logEvent(String(reasonName(pending)) + " start refused - " + block); pending = R_NONE; }
@@ -843,6 +982,16 @@ void printInfo() {
   Serial.printf("Min OFF time       : %u min\n", cfg.minOffMin);
   if (cfg.noRiseMin) Serial.printf("Dry-run stop       : overhead must rise %.0f %% every %u min while running\n", NORISE_PCT, cfg.noRiseMin);
   else               Serial.println(F("Dry-run stop       : OFF (SET NORISE <min> to turn on)"));
+  if (cfg.meterOn) {
+    if (meterFresh()) Serial.printf("Energy meter       : %.1f V  %.2f A  %.0f W  %.3f kWh  %.1f Hz  PF %.2f\n", meterV, meterA, meterW, meterKwh, meterHz, meterPf);
+    else              Serial.println(F("Energy meter       : ON, but no answer (check the wiring: TX->16, RX->25)"));
+    Serial.printf("Voltage window     : %s%s\n", (cfg.vMin > 0 || cfg.vMax > 0) ? (String(cfg.vMin, 0) + "-" + String(cfg.vMax, 0) + " V").c_str() : "off",
+                  voltBad ? "  (OUT OF RANGE: motor kept off)" : "");
+    Serial.printf("Current limits     : overload %s, dry run %s\n", cfg.aMax > 0 ? (String(cfg.aMax, 1) + " A").c_str() : "off",
+                  cfg.dryAmps > 0 ? (String(cfg.dryAmps, 1) + " A").c_str() : "off");
+  } else Serial.println(F("Energy meter       : OFF (SET METER ON when a PZEM-004T is fitted)"));
+  if (cfg.flowOn) Serial.printf("Flow meter         : %.1f L/min now, %.1f L since start-up (%.0f pulses per litre)\n", flowLpm, flowLitres(), cfg.flowK);
+  else            Serial.println(F("Flow meter         : OFF (SET FLOW ON when one is fitted)"));
   Serial.printf("--- Sensors (%u linked) ----------------------\n", sensorCount);
   if (!sensorCount) Serial.println(F("none - add with SENSOR ADD <id> OVERHEAD|GROUND|OTHER"));
   for (uint8_t i = 0; i < sensorCount; i++) {
@@ -947,6 +1096,10 @@ void printHelp() {
   Serial.println(F("  SET NORISE <min> | 0           dry-run stop: fault if the overhead tank doesn't rise 2 % in this time"));
   Serial.println(F("  SET MOTORTYPE DIRECT|CONTACTOR|STARTER   how the motor is switched"));
   Serial.println(F("  SET PULSE <200-3000>           STARTER: START/STOP press length in ms"));
+  Serial.println(F("  SET METER ON|OFF               PZEM-004T energy meter (volts, amps, units)"));
+  Serial.println(F("  SET VMIN <V>  SET VMAX <V>     keep the motor off outside this mains voltage (0 = no limit)"));
+  Serial.println(F("  SET AMAX <A>  SET DRYAMPS <A>  overload / dry-run current limits (0 = off)"));
+  Serial.println(F("  SET FLOW ON|OFF  SET FLOWK <n> pulse flow meter and its pulses per litre"));
   Serial.println(F("  SENSOR ADD <id> OVERHEAD|GROUND|OTHER   link a sensor node (OTHER: shown in the web app, not used for the motor)"));
   Serial.println(F("  SENSOR DEL <id>                unlink a sensor node"));
   Serial.println(F("  MOTOR ON | MOTOR OFF           manual (OFF pauses auto for 60 min)"));
@@ -1133,6 +1286,14 @@ void handleCommand(String line) {
       cfg.motorType = t;
     }
     else if (key == "PULSE") { if (n < 200 || n > 3000) { out.println("ERR PULSE 200-3000 ms"); return; } cfg.pulseMs = n; }
+    else if (key == "METER") { String v = val; v.toUpperCase(); if (v != "ON" && v != "OFF") { out.println("ERR METER ON or OFF"); return; }
+                               cfg.meterOn = v == "ON"; meterOk = false; }
+    else if (key == "VMIN")  { if (f != 0 && (f < 100 || f > 240)) { out.println("ERR VMIN 100-240 V, or 0 = off"); return; } cfg.vMin = f; }
+    else if (key == "VMAX")  { if (f != 0 && (f < 200 || f > 300)) { out.println("ERR VMAX 200-300 V, or 0 = off"); return; } cfg.vMax = f; }
+    else if (key == "AMAX")  { if (f < 0 || f > 100) { out.println("ERR AMAX 0-100 A (0 = off)"); return; } cfg.aMax = f; }
+    else if (key == "DRYAMPS") { if (f < 0 || f > 50) { out.println("ERR DRYAMPS 0-50 A (0 = off)"); return; } cfg.dryAmps = f; }
+    else if (key == "FLOW")  { String v = val; v.toUpperCase(); if (v != "ON" && v != "OFF") { out.println("ERR FLOW ON or OFF"); return; } cfg.flowOn = v == "ON"; }
+    else if (key == "FLOWK") { if (f < 1 || f > 10000) { out.println("ERR FLOWK 1-10000 pulses per litre"); return; } cfg.flowK = f; }
     else { out.println("ERR unknown key, type HELP"); return; }
 
     saveConfig();
@@ -1203,7 +1364,15 @@ String reportBody(bool withKey) {                    // over MQTT the server key
        ",\"start_wait_s\":" + String(!motorOn && pending != R_NONE && now - lastStopAt < cfg.minOffMin * 60000UL ? (long)((cfg.minOffMin * 60000UL - (now - lastStopAt)) / 1000UL) : 0L) +
        ",\"last_event\":\"" + jsonEscape(lastEvent) + "\"}";
   j += ",\"thresholds\":{\"low\":" + String(cfg.ohLow, 0) + ",\"high\":" + String(cfg.ohHigh, 0) + ",\"gmin\":" + String(cfg.gndMin, 0) +
-       ",\"maxrun\":" + String(cfg.maxRunMin) + ",\"minoff\":" + String(cfg.minOffMin) + ",\"norise\":" + String(cfg.noRiseMin) + "}";
+       ",\"maxrun\":" + String(cfg.maxRunMin) + ",\"minoff\":" + String(cfg.minOffMin) + ",\"norise\":" + String(cfg.noRiseMin) +
+       (cfg.meterOn ? ",\"vmin\":" + String(cfg.vMin, 0) + ",\"vmax\":" + String(cfg.vMax, 0) + ",\"amax\":" + String(cfg.aMax, 1) + ",\"dryamps\":" + String(cfg.dryAmps, 1) : String("")) + "}";
+  if (cfg.meterOn) {                                 // energy meter (0.3.14+)
+    j += ",\"meter\":{\"ok\":" + String(meterFresh() ? "true" : "false");
+    if (meterFresh()) j += ",\"v\":" + String(meterV, 1) + ",\"a\":" + String(meterA, 3) + ",\"w\":" + String(meterW, 1) +
+                           ",\"kwh\":" + String(meterKwh, 3) + ",\"hz\":" + String(meterHz, 1) + ",\"pf\":" + String(meterPf, 2);
+    j += ",\"volt_bad\":" + String(voltBad ? "true" : "false") + "}";
+  }
+  if (cfg.flowOn) j += ",\"flow\":{\"lpm\":" + String(flowLpm, 1) + ",\"litres\":" + String(flowLitres(), 1) + "}";
   j += ",\"sensors\":[";
   bool first = true;
   for (uint8_t i = 0; i < sensorCount; i++) {
@@ -1675,6 +1844,9 @@ void loop() {
   otaTrialTimeout();
   evTick();
 
+  meterTick();
+  flowTick();
+  voltageTick();
   if (millis() - lastControl >= 500)    { lastControl = millis();    controlLogic(); }
   if (millis() - lastSchedCheck >= 1000) { lastSchedCheck = millis(); checkSchedules(); }
 }

@@ -15,6 +15,7 @@ import WaterBackground from "./WaterBackground.jsx";
 import HelpTour from "./help/HelpTour.jsx";
 import { InstallButton } from "./InstallApp.jsx";
 import { useAppUpdate } from "../update.js";
+import AssistantPanel, { AskAiButton, useAssistant } from "./AssistantPanel.jsx";
 
 const seenKey = (id) => `wlc_help_seen_${id}`;
 const hiddenKey = "wlc_hidden_announcements";
@@ -56,8 +57,10 @@ export default function RoleLayout({ role }) {
   const { user, logout } = useAuth();
   const nav = useNavigate();
   const [help, setHelp] = useState(false);
+  const [askAi, setAskAi] = useState(false);
   const t = useT();
   const viewing = isViewMode();
+  const aiOn = useAssistant() && !viewing;          // the AI helper, when the admin switched it on
   const { available: updateReady } = useAppUpdate();   // a newer version of the app is on the server
   const dot = updateReady ? <span className="update-dot" role="img" aria-label="Update available" title="Update available" /> : null;
   const hasTour = role !== "admin";
@@ -125,6 +128,7 @@ export default function RoleLayout({ role }) {
           {!viewing && <InstallButton />}
           {role === "owner" && <LangSwitch />}
           <ThemeToggle />
+          {aiOn && <AskAiButton onClick={() => setAskAi(true)} />}
           <button className="help-btn" onClick={openHelp} aria-label={t("Help")}><Icon name="help" size={18} /> <span className="help-text">{t("Help")}</span></button>
           {hasProfile && <Link to={`/${role}/profile`} className="mobile-only top-avatar" aria-label="Profile"><Avatar user={user} size={34} />{dot}</Link>}
           <button className="ghost mobile-only" onClick={() => { logout(); if (!viewing) nav("/"); }} aria-label={viewing ? "Close this view" : "Log out"}><Icon name="logout" size={18} /></button>
@@ -144,6 +148,7 @@ export default function RoleLayout({ role }) {
       </nav>
 
       {help && hasTour && <HelpTour role={role} onClose={closeHelp} />}
+      {askAi && <AssistantPanel role={role} onClose={() => setAskAi(false)} />}
     </div>
   );
 }

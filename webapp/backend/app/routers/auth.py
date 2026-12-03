@@ -4,11 +4,13 @@ import smtplib
 from datetime import timedelta
 from email.message import EmailMessage
 
+import jwt
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import audit, config, ratelimit
+from .. import audit, config, ratelimit, totp
 from ..db import get_db
 from ..deps import current_user, revoke_sessions
 from ..models import Issue, LoginSession, PasswordReset, User, utcnow
@@ -22,10 +24,41 @@ router = APIRouter(prefix="/auth", tags=["login"])
 _BAD_LOGIN = "Login expired, please log in again"
 
 
-@router.post("/login", response_model=LoginOut)
+TICKET_S = 5 * 60    # time to type the two-step code after the password
+
+
+class TwoStepNeeded(BaseModel):
+    two_step: bool = True     # the password was right; now POST /auth/login/two-step with this ticket and the code
+    ticket: str
+    expires_in: int
+
+
+def _ticket_key() -> str:
+    return config.JWT_SECRET + ":two-step"    # a different key: a ticket can never pass as an access token
+
+
+def _ticket(user: User) -> str:
+    # pwh: a password change (or reset) in the meantime makes the ticket useless
+    return jwt.encode({"sub": str(user.id), "pwh": user.password_hash[-12:],
+                       "exp": utcnow() + timedelta(seconds=TICKET_S)}, _ticket_key(), algorithm="HS256")
+
+
+def _start_session(db: Session, user: User) -> LoginOut:
+    refresh, refresh_hash = new_refresh_token()
+    session = LoginSession(user_id=user.id, refresh_hash=refresh_hash, last_used_at=utcnow(),
+                           expires_at=utcnow() + timedelta(days=config.REFRESH_DAYS))
+    db.add(session)
+    db.commit()
+    return LoginOut(token=create_access_token(user.id, user.role, session.id), refresh_token=refresh,
+                    expires_in=config.ACCESS_MINUTES * 60, user=UserOut.model_validate(user))
+
+
+@router.post("/login", response_model=LoginOut | TwoStepNeeded)
 def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
     """Log in. Returns a short-lived access token (`token`) and a `refresh_token` that renews it (POST /auth/refresh).
-    After a few wrong passwords for the same email from the same address the answer is 429 for a while."""
+    After a few wrong passwords for the same email from the same address the answer is 429 for a while.
+    With two-step login on, a right password gives `{"two_step": true, "ticket": ...}` instead: send the ticket and the
+    authenticator app's code to POST /auth/login/two-step."""
     email = body.email.strip().lower()
     ip = ratelimit.client_ip(request)
     user = db.scalars(select(User).where(User.email == email)).first()
@@ -48,15 +81,53 @@ def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
     if body.role and body.role != user.role:
         raise refuse("Login refused: wrong login page", status.HTTP_403_FORBIDDEN,
                      f"This is a {user.role} account. Use the {user.role.capitalize()} login.")
+    if user.two_step:
+        audit.note(request, "Password right: asked for the two-step code", "user", user.id, f"{email} on the {user.role} login", actor=who)
+        return TwoStepNeeded(ticket=_ticket(user), expires_in=TICKET_S)
     ratelimit.login_ok(email, ip)
     audit.note(request, "Logged in", "user", user.id, f"{email} on the {user.role} login", actor=who)
-    refresh, refresh_hash = new_refresh_token()
-    session = LoginSession(user_id=user.id, refresh_hash=refresh_hash, last_used_at=utcnow(),
-                           expires_at=utcnow() + timedelta(days=config.REFRESH_DAYS))
-    db.add(session)
-    db.commit()
-    return LoginOut(token=create_access_token(user.id, user.role, session.id), refresh_token=refresh,
-                    expires_in=config.ACCESS_MINUTES * 60, user=UserOut.model_validate(user))
+    return _start_session(db, user)
+
+
+class TwoStepLoginIn(BaseModel):
+    ticket: str = Field(max_length=2000)
+    code: str = Field(min_length=6, max_length=20)   # 6 digits from the app, or a recovery code like k7m2-9qxd
+
+
+@router.post("/login/two-step", response_model=LoginOut)
+def login_two_step(body: TwoStepLoginIn, request: Request, db: Session = Depends(get_db)):
+    """Second step of a login with two-step on: the ticket from /auth/login and the code from the authenticator app
+    (or one of the recovery codes, each works once). Wrong codes count like wrong passwords (429 after a few)."""
+    late = HTTPException(status.HTTP_401_UNAUTHORIZED, "The login took too long. Enter your password again.")
+    try:
+        payload = jwt.decode(body.ticket, _ticket_key(), algorithms=["HS256"])
+        user = db.get(User, int(payload["sub"]))
+    except (jwt.PyJWTError, KeyError, ValueError):
+        raise late from None
+    if user is None or not user.is_active or not user.two_step or payload.get("pwh") != user.password_hash[-12:]:
+        raise late
+    ip = ratelimit.client_ip(request)
+    who = (user.id, user.role, user.email)
+    try:
+        ratelimit.check_login(user.email, ip)
+    except HTTPException as e:
+        audit.note(request, "Login blocked: too many tries", "user", user.id, user.email, actor=who)
+        raise e
+    step = totp.verify(user.totp_secret, body.code, user.totp_last_step)
+    how = "two-step code"
+    if step is not None:
+        user.totp_last_step = step
+    else:
+        left = totp.use_recovery_code(user.recovery_hashes, body.code)
+        if left is None:
+            ratelimit.login_failed(user.email, ip)
+            audit.note(request, "Failed two-step code", "user", user.id, user.email, actor=who)
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "That code is not right. Type the newest code from your authenticator app.")
+        user.recovery_hashes = left
+        how = f"recovery code, {len(left)} left"
+    ratelimit.login_ok(user.email, ip)
+    audit.note(request, "Logged in", "user", user.id, f"{user.email} on the {user.role} login ({how})", actor=who)
+    return _start_session(db, user)
 
 
 @router.post("/refresh", response_model=TokenOut)
@@ -224,3 +295,73 @@ def reset_password(body: ResetIn, db: Session = Depends(get_db)):
 def reset_options():
     """How 'Forgot password' works on this server: emailed code, or a request to the technician."""
     return {"method": "email" if email_enabled() else "technician"}
+
+
+# ---------- two-step login (your own) ----------
+
+class CodeIn(BaseModel):
+    code: str = Field(min_length=6, max_length=12)
+
+
+class PasswordIn(BaseModel):
+    password: str = Field(min_length=1, max_length=200)
+
+
+@router.get("/two-step")
+def two_step_state(user: User = Depends(current_user)):
+    return {"on": user.two_step, "since": user.totp_on_at, "recovery_left": len(user.recovery_hashes or []) if user.two_step else 0}
+
+
+@router.post("/two-step/setup")
+def two_step_setup(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Start turning two-step login on: a new secret for the authenticator app (shown as a QR code). It works only once
+    the first code from the app is confirmed (POST /auth/two-step/enable)."""
+    if user.two_step:
+        raise HTTPException(409, "Two-step login is already on.")
+    secret = totp.new_secret()
+    user.totp_pending = secret
+    db.commit()
+    return {"secret": secret, "uri": totp.otpauth_uri(secret, user.email)}
+
+
+@router.post("/two-step/enable")
+def two_step_enable(body: CodeIn, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Confirm the first code from the app: two-step login is on from now on. Gives 8 recovery codes, shown only now."""
+    ratelimit.check_password_try(user.id)
+    step = totp.verify(user.totp_pending, body.code)
+    if step is None:
+        ratelimit.password_check.fail(str(user.id))
+        raise HTTPException(400, "That code is not right. Check the phone's time is set automatically, and type the newest code.")
+    user.totp_secret, user.totp_pending, user.totp_on_at, user.totp_last_step = user.totp_pending, None, utcnow(), step
+    codes, user.recovery_hashes = totp.new_recovery_codes()
+    audit.note(request, "Turned on two-step login", "user", user.id, user.email)
+    db.commit()
+    return {"on": True, "recovery_codes": codes}
+
+
+@router.post("/two-step/disable")
+def two_step_disable(body: PasswordIn, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Turn two-step login off (needs your password)."""
+    ratelimit.check_password_try(user.id)
+    if not verify_secret(body.password, user.password_hash):
+        ratelimit.password_check.fail(str(user.id))
+        raise HTTPException(400, "Your password is not right")
+    user.totp_secret = user.totp_pending = user.totp_on_at = user.totp_last_step = user.recovery_hashes = None
+    audit.note(request, "Turned off two-step login", "user", user.id, user.email)
+    db.commit()
+    return {"on": False}
+
+
+@router.post("/two-step/recovery-codes")
+def two_step_new_codes(body: PasswordIn, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """New recovery codes (needs your password); the old ones stop working."""
+    ratelimit.check_password_try(user.id)
+    if not verify_secret(body.password, user.password_hash):
+        ratelimit.password_check.fail(str(user.id))
+        raise HTTPException(400, "Your password is not right")
+    if not user.two_step:
+        raise HTTPException(409, "Two-step login is off.")
+    codes, user.recovery_hashes = totp.new_recovery_codes()
+    audit.note(request, "Made new two-step recovery codes", "user", user.id, user.email)
+    db.commit()
+    return {"recovery_codes": codes}

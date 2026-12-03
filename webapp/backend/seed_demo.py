@@ -9,16 +9,15 @@ Demo logins (password for all: demo1234):
     technician.demo@example.com   supporter.demo@example.com   owner.demo@example.com   admin.demo@example.com (/admin/login)
 Developer login: ADMIN_EMAIL / ADMIN_PASSWORD from backend/.env
 """
-import math
 import os
-import random
 from datetime import timedelta
 
 import httpx
 
 from app import config
 from app.db import SessionLocal
-from app.models import Device, MotorEvent, Reading, utcnow
+from app.demo_history import make_history
+from app.models import Reading, utcnow
 
 if not config.DATABASE_URL.endswith("demo.db"):
     raise SystemExit("Refusing to run: set DATABASE_URL to a demo database (…/demo.db) first.")
@@ -68,30 +67,13 @@ for oid, mc, sg, so, place in ((owner_id, "MC-DEMO01", "SN-DEMOG1", "SN-DEMOO1",
     post("/api/devices", tech, {"device_id": so, "owner_id": oid, "tank_type": "O", "motor_ctrl_id": mc, "location": place})
     c.patch(f"/api/devices/{mc}", headers=tech, json={"mark_installed": True})
 
-# A week of history for MC-DEMO01, written straight to the demo database
+# Three weeks of history for MC-DEMO01, written straight to the demo database: a household's daily pattern and a pump
+# that slowly gets weaker, so the tank forecast and the pump health score have something to show.
 now = utcnow()
 with SessionLocal() as db:
     if not db.query(Reading).filter(Reading.controller_id == "MC-DEMO01").count():
-        oh, on = 60.0, False
-        t = now - timedelta(days=7)
-        while t < now - timedelta(minutes=5):
-            hour = (t.hour + 5.5) % 24  # IST
-            use = 0.9 if 6 <= hour <= 9 or 18 <= hour <= 21 else 0.2
-            oh += (3.2 if on else 0) - use + random.uniform(-0.2, 0.2)
-            if not on and oh < 30:
-                on = True
-                db.add(MotorEvent(controller_id="MC-DEMO01", motor_on=True, mode="AUTO", reason="overhead low", ts=t))
-            elif on and oh >= 95:
-                on = False
-                db.add(MotorEvent(controller_id="MC-DEMO01", motor_on=False, mode="AUTO", reason="tank full", ts=t))
-            oh = max(0, min(100, oh))
-            g = 70 + 15 * math.sin(t.timestamp() / 40000)
-            db.add(Reading(controller_id="MC-DEMO01", sensor_id="SN-DEMOO1", tank_type="O", level=round(oh, 1), distance_mm=900, rssi=-60, ts=t))
-            db.add(Reading(controller_id="MC-DEMO01", sensor_id="SN-DEMOG1", tank_type="G", level=round(g, 1), distance_mm=500, rssi=-55, ts=t))
-            t += timedelta(minutes=20)
-        db.add(MotorEvent(controller_id="MC-DEMO01", motor_on=True, mode="SCHEDULE", reason="schedule 06:00", ts=now - timedelta(days=1, hours=3)))
-        db.add(MotorEvent(controller_id="MC-DEMO01", motor_on=False, mode="SCHEDULE", reason="schedule end", ts=now - timedelta(days=1, hours=2, minutes=30)))
-        db.commit()
+        make_history(db, "MC-DEMO01", "SN-DEMOO1", "SN-DEMOG1", days=21, now=now)
+c.patch("/api/devices/MC-DEMO01/site", headers=tech, json={"motor_hp": 1, "tariff": 8, "capacities": {"SN-DEMOO1": 1000}})
 
 # Live status: controllers report now (MC-DEMO01 running, MC-DEMO02 resting)
 for mc, key, oh, g, on in (("MC-DEMO01", keys.get("MC-DEMO01"), 58.0, 72.0, True), ("MC-DEMO02", keys.get("MC-DEMO02"), 91.0, 15.0, False)):

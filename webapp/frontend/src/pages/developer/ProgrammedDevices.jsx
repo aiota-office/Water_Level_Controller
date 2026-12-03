@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../../api.js";
 import { PageHead, Tiles, fmtTime, useLoad } from "../../components/common.jsx";
 import ConfirmButton from "../../components/ConfirmButton.jsx";
+import RolloutPanel from "../../components/RolloutPanel.jsx";
 import { Pager, usePaged } from "../../components/Pager.jsx";
 
 // Why a controller can't be updated over Wi-Fi right now ("" = it can)
@@ -102,7 +103,8 @@ export default function ProgrammedDevices() {
   const [builds, reloadBuilds] = useLoad("/api/firmware/builds", 30000);
   const buildPages = usePaged(builds);                     // latest 10 first, then 2, 3, 4 ...
   const [where] = useLoad("/api/firmware/ota-address");
-  const [q, setQ] = useState("");
+  const [params] = useSearchParams();
+  const [q, setQ] = useState(params.get("q") || "");   // ?q= from a scanned QR sticker
   const [msg, setMsg] = useState(null);
   const [picked, setPicked] = useState(() => new Set());
   const moving = !!devices?.some((d) => MOVING.includes(d.ota?.step));
@@ -128,6 +130,7 @@ export default function ProgrammedDevices() {
   return (
     <div className="stack">
       <PageHead title="Devices" sub="Every board in the system: flashed from here, or registered by a technician from its label. “Programmed — not assigned” boards are waiting for a technician.">
+        <Link className="btn ghost" to={`/developer/stickers${shown?.length ? `?ids=${shown.map((d) => d.device_id).join(",")}` : ""}`}>QR stickers</Link>
         <Link className="btn" to="/developer/firmware">+ New firmware</Link>
       </PageHead>
       <Tiles items={[
@@ -136,6 +139,7 @@ export default function ProgrammedDevices() {
         { label: "Builds", value: builds ? builds.length : "—" },
         { label: "Upload failures", value: builds ? builds.filter((b) => b.status === "upload_failed").length : "—" },
       ]} />
+      <RolloutPanel />
       <section className="card">
         <div className="card-head">
           <h2>Device list</h2>

@@ -16,7 +16,7 @@ function Delivery({ sent }) {
       {entries.map(([ch, res]) => {
         const s = String(res);
         const cls = s === "sent" ? "ok" : s.startsWith("failed") ? "bad" : "off";
-        return <span key={ch} className={`chip chip-${cls}`} title={s}>{CHANNEL[ch] || ch}: {s === "sent" ? "sent" : s.startsWith("failed") ? "failed" : s}</span>;
+        return <span key={ch} className={`dchip dchip-${cls}`} title={s}>{CHANNEL[ch] || ch}: {s === "sent" ? "sent" : s.startsWith("failed") ? "failed" : s}</span>;
       })}
     </span>
   );
@@ -66,8 +66,8 @@ export default function AdminAlerts() {
       )}
 
       <div className="filters">
-        <label className="check"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> Active only</label>
-        <label className="check"><input type="checkbox" checked={failed} onChange={(e) => setFailed(e.target.checked)} /> Message failed</label>
+        <label className="admin-check"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> Active only</label>
+        <label className="admin-check"><input type="checkbox" checked={failed} onChange={(e) => setFailed(e.target.checked)} /> Message failed</label>
         <select value={level} onChange={(e) => setLevel(e.target.value)} aria-label="Level">
           <option value="">Critical and warning</option><option value="critical">Critical</option><option value="warning">Warning</option>
         </select>

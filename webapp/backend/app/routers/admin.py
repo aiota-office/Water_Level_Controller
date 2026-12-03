@@ -10,7 +10,7 @@ import shutil
 import sqlite3
 import sys
 from collections import Counter, defaultdict
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -22,8 +22,8 @@ from sqlalchemy.orm import Session
 from .. import alerts, audit, config, insights, mqtt_bridge
 from ..db import engine, get_db
 from ..deps import Page, page_params, paginate, require_roles, revoke_sessions
-from ..models import (ROLES, Alert, Announcement, AppSetting, AuditEvent, Command, Device, DeviceEvent, FirmwareBuild,
-                      FirmwareTemplate, Issue, LoginSession, MotorEvent, Reading, User, utcnow)
+from ..models import (ROLES, Alert, Announcement, AppSetting, AuditEvent, Command, Device, DeviceEvent, Enquiry,
+                      FirmwareBuild, FirmwareTemplate, Issue, LoginSession, MotorEvent, Reading, User, utcnow)
 from ..security import VIEW_AS_MINUTES, create_view_token, hash_secret
 from .analytics import LOCAL_TZ, _months_back, _online
 from .devices import as_aware
@@ -39,6 +39,8 @@ DEFAULT_SETTINGS = {
     "figures": {"sample": True, "installations_auto": True, "installations": 0, "water_million_litres": 0.0, "energy_kwh": 0},
     # Used only for the estimates in Reports (water pumped, electricity used) from the motor's running hours.
     "pump": {"power_kw": 0.75, "flow_lph": 1500},
+    # The footer of the home page: how to reach the company. Empty until the admin fills it in (nothing is made up).
+    "contact": {"phone": "", "whatsapp": "", "email": "", "address": "", "hours": "", "notify_enquiries": True},
 }
 
 
@@ -178,6 +180,11 @@ def overview(_admin: User = AdminUser, db: Session = Depends(get_db)):
                               "text": f"Update {'stuck' if stuck else 'failed'} on {b.device_id}",
                               "sub": f"Version {b.fw_version} · {b.ota_step or b.status}", "type": "firmware", "id": b.id,
                               "hours": _hours(b.updated_at, now)})
+    for q in db.scalars(select(Enquiry).where(Enquiry.status == "new").order_by(Enquiry.id)):
+        h = _hours(q.created_at, now)
+        attention.append({"level": "critical" if h is not None and h >= 48 else "warning", "kind": "enquiry",
+                          "text": f"Enquiry from {q.name} waiting {_ago_text(h)}", "sub": q.message[:100],
+                          "type": "enquiry", "id": q.id, "hours": h})
     attention.sort(key=lambda x: (x["level"] != "critical", -(x["hours"] or 0)))
 
     # Series for the charts
@@ -227,7 +234,7 @@ def _user_row(db: Session, u: User, by_id: dict | None = None) -> dict:
         "id": u.id, "email": u.email, "name": u.name, "phone": u.phone, "address": u.address, "role": u.role,
         "is_active": u.is_active, "created_at": u.created_at, "created_by_id": u.created_by_id,
         "created_by": _name(creator), "created_by_role": creator.role if creator else "", "parent_id": u.parent_id,
-        "photo": u.photo, "last_active": last, "devices": devices, "open_requests": open_req,
+        "photo": u.photo, "last_active": last, "devices": devices, "open_requests": open_req, "two_step": u.two_step,
     }
 
 
@@ -308,6 +315,7 @@ class AdminUserPatch(BaseModel):
     role: str | None = None
     technician_id: int | None = None
     password: str | None = Field(default=None, min_length=6, max_length=200)
+    reset_two_step: bool | None = None     # they lost the phone with the authenticator app: turn two-step login off
 
 
 def _technician(db: Session, tid: int | None) -> User | None:
@@ -384,6 +392,9 @@ def update_user(user_id: int, body: AdminUserPatch, request: Request, admin: Use
         u.password_hash = hash_secret(body.password)
         changed.append("password reset")
         end_logins = True
+    if body.reset_two_step and u.two_step:
+        u.totp_secret = u.totp_pending = u.totp_on_at = u.totp_last_step = u.recovery_hashes = None
+        changed.append("two-step login turned off")
     if end_logins:
         revoke_sessions(db, u.id, keep=getattr(request.state, "session_id", None) if u.id == admin.id else None)
     db.commit()
@@ -707,6 +718,112 @@ def reports(months: int = 12, _admin: User = AdminUser, db: Session = Depends(ge
     return {"months": monthly, "per_technician": per_tech, "totals": totals, "pump": pump}
 
 
+# ---------- control room (a big screen in the office) ----------
+
+def _level(dev: Device, kind: str) -> float | None:
+    for s in (dev.status or {}).get("sensors") or []:
+        if s.get("type") == kind and s.get("level") is not None and float(s["level"]) >= 0 and not int(s.get("flags") or 0) & 1:
+            return round(float(s["level"]), 1)
+    return None
+
+
+def _today(db: Session, dev: Device, now, pump: dict) -> dict:
+    """Minutes the motor ran today (India time), litres pumped and units of electricity (measured or estimated)."""
+    from .stats import _motor_minutes
+    day = insights.ist_day_start(now)
+    events = db.scalars(select(MotorEvent).where(MotorEvent.controller_id == dev.device_id, MotorEvent.ts >= day - timedelta(days=1))
+                        .order_by(MotorEvent.ts)).all()
+    minutes, starts = _motor_minutes(events, day, now)
+    caps = insights.capacities(db, dev.device_id)
+    tank = next(iter(caps), None)
+    litres = None
+    if tank and minutes:
+        readings = db.scalars(select(Reading).where(Reading.controller_id == dev.device_id, Reading.sensor_id == tank,
+                                                    Reading.ts >= day - timedelta(hours=2)).order_by(Reading.ts)).all()
+        _, litres = insights.litres_filled(insights._runs(events, day, now), readings, caps[tank], day)
+    if litres is None:
+        litres = minutes / 60 * float(pump["flow_lph"])
+    hp = insights.site_settings(dev)["motor_hp"]
+    kw = hp * insights.KW_PER_HP if hp else float(pump["power_kw"])
+    return {"minutes": minutes, "starts": starts, "litres": litres, "kwh": kw * minutes / 60}
+
+
+@router.get("/live")
+def control_room(_admin: User = AdminUser, db: Session = Depends(get_db)):
+    """Everything the control-room screen shows, refreshed every few seconds: each site now, today's totals,
+    sites that need a look soon (pump getting slow, tank running out) and the latest happenings."""
+    from .. import smart
+    now = utcnow()
+    pump = get_settings(db)["pump"]
+    ctrls = db.scalars(select(Device).where(Device.kind == "motor", Device.owner_id.isnot(None)).order_by(Device.id)).all()
+    owners = {u.id: u for u in db.scalars(select(User).where(User.id.in_({d.owner_id for d in ctrls})))} if ctrls else {}
+    active = db.scalars(select(Alert).where(Alert.cleared_at.is_(None))).all()
+    per_ctrl: dict[str, list[Alert]] = defaultdict(list)
+    for a in active:
+        per_ctrl[a.controller_id].append(a)
+    sites, watch = [], []
+    totals = {"sites": len(ctrls), "online": 0, "running": 0, "litres_today": 0.0, "kwh_today": 0.0, "minutes_today": 0.0,
+              "alerts": len(active), "critical": sum(1 for a in active if a.level == "critical")}
+    for d in ctrls:
+        owner = owners.get(d.owner_id)
+        online = _online(d, now)
+        motor = (d.status or {}).get("motor") or {}
+        running = bool(online and motor.get("on"))
+        c = insights.coords_for(d, owner)
+        today = _today(db, d, now, pump)
+        try:
+            f = smart.forecast(db, d, now)
+            p = smart.pump_health(db, d, now)
+        except Exception:  # noqa: BLE001 - one site's odd data must not blank the whole screen
+            f, p = {}, {}
+        alerts_here = per_ctrl.get(d.device_id, [])
+        site = {
+            "controller_id": d.device_id, "owner_id": d.owner_id, "owner": _name(owner),
+            "location": d.location or (owner.address if owner else ""),
+            "lat": c[0] if c else None, "lon": c[1] if c else None, "online": online, "running": running,
+            "last_seen": d.last_seen, "overhead": _level(d, "O"), "ground": _level(d, "G"),
+            "alerts": len(alerts_here), "critical": any(a.level == "critical" for a in alerts_here),
+            "alert_titles": [alerts.KINDS.get(a.kind, ("", a.kind, ""))[1] for a in alerts_here][:3],
+            "fw": d.fw_version, "pump_status": p.get("status"), "pump_score": p.get("score"),
+            "forecast": {k: f.get(k) for k in ("state", "low_at", "empty_at", "full_at", "auto_start", "lasts_h")} if f else None,
+            "today": {k: round(v, 1) for k, v in today.items()},
+        }
+        sites.append(site)
+        totals["online"] += online
+        totals["running"] += running
+        totals["litres_today"] += today["litres"]
+        totals["kwh_today"] += today["kwh"]
+        totals["minutes_today"] += today["minutes"]
+        who = site["owner"] or d.device_id
+        if p.get("status") in ("check", "watch"):
+            watch.append({"controller_id": d.device_id, "owner": who, "level": "critical" if p["status"] == "check" else "warning",
+                          "text": f"Pump health {p['score']}/100", "owner_id": d.owner_id})
+        if f and f.get("empty_at") and not f.get("auto_start"):
+            h = _hours(now, datetime.fromisoformat(f["empty_at"]))
+            if h is not None and h <= 6:
+                watch.append({"controller_id": d.device_id, "owner": who, "level": "warning", "owner_id": d.owner_id,
+                              "text": f"Tank runs out in about {_ago_text(h)}"})
+        if not online and d.last_seen and (now - as_aware(d.last_seen)) > timedelta(hours=1):
+            watch.append({"controller_id": d.device_id, "owner": who, "level": "warning", "owner_id": d.owner_id,
+                          "text": f"Offline for {_ago_text(_hours(d.last_seen, now))}"})
+    totals = {k: round(v, 1) if isinstance(v, float) else v for k, v in totals.items()}
+
+    # the latest happenings across all sites
+    names = {d.device_id: _name(owners.get(d.owner_id)) or d.device_id for d in ctrls}
+    feed = []
+    for e in db.scalars(select(MotorEvent).where(MotorEvent.ts >= now - timedelta(hours=12)).order_by(MotorEvent.ts.desc()).limit(30)):
+        feed.append({"at": e.ts, "kind": "motor_on" if e.motor_on else "motor_off", "controller_id": e.controller_id,
+                     "site": names.get(e.controller_id, e.controller_id),
+                     "text": ("Motor started" if e.motor_on else "Motor stopped") + (f" · {e.reason}" if e.reason else "")})
+    for a in db.scalars(select(Alert).where(Alert.started_at >= now - timedelta(hours=24)).order_by(Alert.started_at.desc()).limit(30)):
+        feed.append({"at": a.started_at, "kind": f"alert_{a.level}", "controller_id": a.controller_id,
+                     "site": names.get(a.controller_id, a.controller_id), "text": alerts.KINDS.get(a.kind, ("", a.kind, ""))[1]})
+    feed.sort(key=lambda x: as_aware(x["at"]), reverse=True)
+    order = {"critical": 0, "warning": 1}
+    watch.sort(key=lambda w: order.get(w["level"], 2))
+    return {"at": now, "totals": totals, "sites": sites, "watch": watch[:12], "feed": feed[:30]}
+
+
 # ---------- audit log ----------
 
 def _audit_out(e: AuditEvent, by_id: dict) -> dict:
@@ -844,9 +961,19 @@ class PumpIn(BaseModel):
     flow_lph: int = Field(default=1500, gt=0, le=1_000_000)
 
 
+class ContactIn(BaseModel):
+    phone: str = Field(default="", max_length=30)
+    whatsapp: str = Field(default="", max_length=30)
+    email: str = Field(default="", max_length=200)
+    address: str = Field(default="", max_length=400)
+    hours: str = Field(default="", max_length=120)
+    notify_enquiries: bool = True          # email each new enquiry to the address above
+
+
 class SettingsIn(BaseModel):
     figures: FiguresIn | None = None
     pump: PumpIn | None = None
+    contact: ContactIn | None = None
 
 
 def installed_count(db: Session) -> int:
@@ -863,7 +990,7 @@ def read_settings(_admin: User = AdminUser, db: Session = Depends(get_db)):
 @router.put("/settings")
 def save_settings(body: SettingsIn, request: Request, admin: User = AdminUser, db: Session = Depends(get_db)):
     changed = []
-    for key, value in (("figures", body.figures), ("pump", body.pump)):
+    for key, value in (("figures", body.figures), ("pump", body.pump), ("contact", body.contact)):
         if value is None:
             continue
         row = db.get(AppSetting, key)
@@ -877,6 +1004,48 @@ def save_settings(body: SettingsIn, request: Request, admin: User = AdminUser, d
     db.commit()
     audit.note(request, "Changed settings", "settings", ",".join(changed), ", ".join(changed))
     return read_settings(admin, db)
+
+
+# ---------- enquiries (from the footer of the home page) ----------
+
+class EnquiryPatch(BaseModel):
+    status: str | None = Field(default=None, pattern=r"^(new|done)$")
+    note: str | None = Field(default=None, max_length=300)
+
+
+def _enquiry_out(q: Enquiry) -> dict:
+    return {"id": q.id, "name": q.name, "contact": q.contact, "topic": q.topic, "message": q.message, "status": q.status,
+            "note": q.note, "created_at": q.created_at, "handled_at": q.handled_at}
+
+
+@router.get("/enquiries")
+def list_enquiries(response: Response, status: str | None = None, q: str | None = None,
+                   page: Page = Depends(page_params(default=50, maximum=500)),
+                   _admin: User = AdminUser, db: Session = Depends(get_db)):
+    query = select(Enquiry)
+    if status in ("new", "done"):
+        query = query.where(Enquiry.status == status)
+    if q and q.strip():
+        s = f"%{q.strip().lower()}%"
+        query = query.where(or_(func.lower(Enquiry.name).like(s), func.lower(Enquiry.contact).like(s), func.lower(Enquiry.message).like(s)))
+    rows = paginate(db, query.order_by(Enquiry.id.desc()), page, response)
+    return [_enquiry_out(r) for r in rows]
+
+
+@router.patch("/enquiries/{enquiry_id}")
+def update_enquiry(enquiry_id: int, body: EnquiryPatch, request: Request, admin: User = AdminUser, db: Session = Depends(get_db)):
+    """Mark an enquiry as answered (or open again) and keep a note of what was done."""
+    row = db.get(Enquiry, enquiry_id)
+    if row is None:
+        raise HTTPException(404, "Enquiry not found")
+    if body.status is not None and body.status != row.status:
+        row.status = body.status
+        row.handled_at, row.handled_by_id = (utcnow(), admin.id) if body.status == "done" else (None, None)
+    if body.note is not None:
+        row.note = body.note.strip()
+    db.commit()
+    audit.note(request, "Updated an enquiry", "enquiry", row.id, f"{row.name}: {row.status}")
+    return _enquiry_out(row)
 
 
 # ---------- announcements ----------

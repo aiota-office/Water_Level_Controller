@@ -1,5 +1,86 @@
 [
   {
+    "version": "0.7.0",
+    "date": "2026-12-03",
+    "title": "Smarter JALOTA",
+    "notes": [
+      {
+        "text": "Coming up: your dashboard now says how long the water lasts and when the motor will start by itself, learned from how your home uses water.",
+        "roles": [
+          "owner",
+          "technician",
+          "supporter",
+          "admin"
+        ]
+      },
+      {
+        "text": "Pump health: a score out of 100 that shows when the pump is filling the tank slower than it used to, so it can be checked before it fails.",
+        "roles": [
+          "owner",
+          "technician",
+          "supporter",
+          "admin"
+        ]
+      },
+      {
+        "text": "Smart fill: turn it on to fill the tank before your busiest hour when it would run low then (controller 0.3.9 or newer).",
+        "roles": [
+          "owner"
+        ]
+      },
+      {
+        "text": "Ask AI: ask about your tanks, motor or alerts in plain words and get an answer from your site's own records (when switched on).",
+        "roles": [
+          "owner",
+          "technician",
+          "supporter",
+          "developer",
+          "admin"
+        ]
+      },
+      {
+        "text": "Two-step login: protect your account with a code from an authenticator app (Profile).",
+        "roles": [
+          "owner",
+          "technician",
+          "supporter",
+          "developer",
+          "admin"
+        ]
+      },
+      {
+        "text": "QR stickers for every device: scanning one opens that device in the app.",
+        "roles": [
+          "technician",
+          "developer",
+          "admin"
+        ]
+      },
+      {
+        "text": "Step-by-step firmware updates: a small first group, a watch period, then everyone else; it stops and puts the old version back if the first group has a problem.",
+        "roles": [
+          "developer",
+          "admin"
+        ]
+      },
+      {
+        "text": "Control room: a full-screen live view of every site for a TV in the office. Enquiries from the home page land in their own inbox.",
+        "roles": [
+          "admin"
+        ]
+      },
+      {
+        "text": "Controller firmware 0.3.14 supports an energy meter (voltage protection, overload and dry-run stop, real units used) and a flow meter (real litres).",
+        "roles": [
+          "technician",
+          "developer",
+          "admin"
+        ]
+      },
+      "The home page has a new footer with our policies, contact details and a form to ask us a question."
+    ]
+  },
+  {
     "version": "0.6.0",
     "date": "2026-12-01",
     "title": "Admin login",

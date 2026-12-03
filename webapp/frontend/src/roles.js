@@ -69,6 +69,7 @@ ROLES.admin = {
   color2: "#4f46e5",
   nav: [
     { to: "", label: "Dashboard", icon: "home", group: "Overview", mobile: true },
+    { to: "control-room", label: "Control room", icon: "monitor", group: "Overview" },
     { to: "users", label: "People", icon: "users", group: "People", mobile: true },
     { to: "roles", label: "Roles and access", icon: "lock", group: "People" },
     { to: "devices", label: "Devices", icon: "chip", group: "Fleet", mobile: true },
@@ -76,6 +77,7 @@ ROLES.admin = {
     { to: "stock", label: "Hardware stock", icon: "install", group: "Fleet" },
     { to: "requests", label: "Requests", icon: "inbox", group: "Support", mobile: true },
     { to: "alerts", label: "Alerts", icon: "alert", group: "Support" },
+    { to: "enquiries", label: "Enquiries", icon: "mail", group: "Support" },
     { to: "firmware", label: "Firmware", icon: "bolt", group: "Firmware" },
     { to: "reports", label: "Reports", icon: "chart", group: "Insights" },
     { to: "audit", label: "Audit log", icon: "clock", group: "Insights" },

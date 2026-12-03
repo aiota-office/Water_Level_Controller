@@ -39,6 +39,8 @@ KINDS: dict[str, tuple[str, str, str]] = {
     "sensor_offline":     ("warning", "Sensor not reporting", "A tank sensor stopped sending readings (power, battery or radio)."),
     "battery_low":        ("warning", "Sensor battery low", "A sensor's battery is at about 20% or below."),
     "possible_leak":      ("warning", "Possible leak", "The overhead tank fell a lot overnight while the motor was off."),
+    "voltage_bad":        ("warning", "Mains voltage out of range", "The energy meter measured a mains voltage outside the safe range, so the controller keeps the motor off until it is normal again."),
+    "pump_slow":          ("warning", "Pump getting slow", "The pump fills the tank much slower than it used to: it may be wearing out or getting low voltage."),
     "service_due":        ("warning", "Service due", "The pump is due for its regular service (months or motor hours since the last one)."),
     "controller_offline": ("warning", "Controller offline", f"The controller hasn't reported for {config.OFFLINE_ALERT_MINUTES} minutes (power cut or Wi-Fi down). The motor still works on its own."),
 }
@@ -51,7 +53,7 @@ GROUND_HYST_PCT = 5.0
 # or one bad echo shouldn't raise and clear an alert every few seconds. Faults and overflow stay immediate.
 SETTLE = timedelta(seconds=60)
 SETTLE_KINDS = {"overhead_low", "ground_low", "battery_low"}
-PERIODIC_KINDS = {"possible_leak", "service_due"}
+PERIODIC_KINDS = {"possible_leak", "service_due", "pump_slow"}
 _changing: dict[tuple[str, str, str], datetime] = {}   # (controller, kind, subject) -> first seen changing
 
 
@@ -81,8 +83,13 @@ def conditions(status: dict, active: set[tuple[str, str]]) -> dict[tuple[str, st
     th = status.get("thresholds") or {}
     fault = (motor.get("fault") or "").strip()
     if fault:
-        kind = "no_rise" if "not rising" in fault.lower() else "motor_fault"
+        kind = "no_rise" if ("not rising" in fault.lower() or "dry run" in fault.lower()) else "motor_fault"
         out[(kind, "")] = f"Motor stopped: {fault}"
+    meter = status.get("meter") or {}
+    if meter.get("volt_bad"):
+        rng = f" ({th.get('vmin') or '-'} to {th.get('vmax') or '-'} V)" if th.get("vmin") or th.get("vmax") else ""
+        volts = f"{meter['v']:.0f} V" if meter.get("v") is not None else "out of range"
+        out[("voltage_bad", "")] = f"The mains voltage is {volts}, outside the safe range{rng}. The motor is kept off until it is normal again."
     gmin = th.get("gmin")
     for s in status.get("sensors") or []:
         sid, typ, level = str(s.get("id", "")), s.get("type"), s.get("level")
@@ -380,13 +387,14 @@ def _offline_loop() -> None:
 
 
 def _housekeeping_loop() -> None:
-    """Every 10 minutes: leak check (mornings), service reminders, holiday over, summary emails."""
-    from . import insights
+    """Every 10 minutes: leak check (mornings), service reminders, holiday over, summary emails, pump health, smart fill."""
+    from . import insights, smart
     if _stop.wait(240):
         return
     while True:
         for name, fn in (("leaks", insights.check_leaks), ("service", insights.check_service),
-                         ("away", insights.resume_away), ("summaries", insights.send_summaries)):
+                         ("away", insights.resume_away), ("summaries", insights.send_summaries),
+                         ("pump health", smart.check_pump_health), ("smart fill", smart.smart_fill_tick)):
             try:
                 with SessionLocal() as db:
                     fn(db)

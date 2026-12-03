@@ -76,6 +76,9 @@ ACTIONS = [
     ("POST", rf"^/firmware/templates/{_ID}/check$", "Test-built a firmware version", "firmware", 1),
     ("DELETE", rf"^/firmware/templates/{_ID}$", "Deleted a firmware version", "firmware", 1),
     ("POST", rf"^/alerts/test$", "Sent a test alert", "alert", None),
+    ("PUT", rf"^/devices/{_ID}/smart-fill$", "Changed smart fill", "device", 1),
+    ("POST", rf"^/assistant/ask$", "Asked the AI helper", "assistant", None),
+    ("POST", rf"^/auth/two-step/setup$", "Started turning on two-step login", "user", "self"),
 ]
 _COMPILED = [(m, re.compile(p), a, t, g) for m, p, a, t, g in ACTIONS]
 

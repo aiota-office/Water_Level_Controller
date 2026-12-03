@@ -9,6 +9,8 @@ import { api } from "../../api.js";
 import { useAuth } from "../../auth.jsx";
 import { PageHead, flagText, fmtTime, useLoad } from "../../components/common.jsx";
 import Icon from "../../components/Icon.jsx";
+import { ForecastCard, useSmart } from "../../components/SmartCards.jsx";
+import { MeterLive } from "../../components/MeterBits.jsx";
 import SiteScene, { Safe3D } from "../../components/three/SiteScene.jsx";
 import { useT } from "../../i18n/index.js";
 import { ControllerPicker, NoController, useController } from "./useController.jsx";
@@ -275,6 +277,7 @@ function LiveSite({ deviceId }) {
   const [schedules] = useLoad(`/api/devices/${deviceId}/schedules`, 60000);
   const [usage] = useLoad(`/api/devices/${deviceId}/usage`, 60000);   // for the service banner and the "away" note
   const [show3d, setShow3d] = useState(false);
+  const smart = useSmart(deviceId, data ? !!data.device?.status?.motor?.on : undefined);   // tank forecast
   const canControl = !(user.parent_id && user.can_control === false);   // a "view only" family login can look but not press
 
   if (!data) return <div className="card muted">{error || t("Connecting to your controller…")}</div>;
@@ -345,6 +348,7 @@ function LiveSite({ deviceId }) {
             </div>
           </div>
           <div className={`mode-chip ${mode.cls}`}><strong>{mode.t}</strong>{mode.d && <span>{mode.d}</span>}</div>
+          <MeterLive status={st} motorOn={!!motor.on} />
           {motor.start_wait_s > 0 && !motor.on && <div className="mode-chip manual"><strong>{t("Starting soon")}</strong><span>{t("in {time} (rest time between starts)", { time: clock(tick(motor.start_wait_s)) })}</span></div>}
           {!canControl && <div className="muted small">{t("You can view the motor, but only the account owner can change it.")}</div>}
           <div className="motor-btns">
@@ -404,6 +408,7 @@ function LiveSite({ deviceId }) {
               </ul>
             )}
           </section>
+          <ForecastCard smart={smart} deviceId={deviceId} fw={dev.fw_version} canControl={canControl} />
         </div>
       </div>
 

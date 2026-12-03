@@ -5,7 +5,7 @@
   .shell-owner .card, .shell-owner .sidebar, .shell-owner .topbar, .shell-owner .bottom-nav,
   .shell-technician .card, .shell-technician .tile, .shell-technician .sidebar,
   .shell-developer .card, .shell-developer .tile, .shell-developer .sidebar,
-  .lp-nav, .lp-impact, .lp-tile, .lp-who-card, .lp-step, .lp-role, .lp-faq-item, .hw-panel, .lp-float,
+  .lp-nav, .lp-impact, .lp-feat, .lp-who-card, .lp-step, .lp-role, .lp-faq-item, .hw-panel, .lp-float,
   .kpi, .drawer, .announce, .people-count { background: var(--card); }
 }
 

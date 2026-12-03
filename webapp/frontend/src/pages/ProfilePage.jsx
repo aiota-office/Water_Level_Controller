@@ -8,6 +8,7 @@ import { ROLES } from "../roles.js";
 import OwnerProfileExtras from "./owner/OwnerProfileExtras.jsx";
 import { InstallCard } from "../components/InstallApp.jsx";
 import UpdateCard from "../components/UpdateCard.jsx";
+import TwoStepCard from "../components/TwoStepCard.jsx";
 
 function useRoleStats(role) {
   const [builds] = useLoad(role === "developer" ? "/api/firmware/builds" : null);
@@ -113,6 +114,7 @@ export default function ProfilePage() {
       </section>
       {user.role === "owner" && <OwnerProfileExtras />}
       <ChangePassword />
+      <TwoStepCard />
     </div>
   );
 }

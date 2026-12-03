@@ -351,9 +351,46 @@ It asks for the password (8 characters or more; only its hash is stored). Or set
 | Firmware, Reports | Versions in the field against the current one, failed or stuck updates; month-by-month and per-technician figures with estimated water and electricity, CSV export |
 | Audit log | Who changed what and when, for every login, and every login attempt (failed ones too). Kept about 13 months. No passwords or keys are ever recorded |
 | System health | Server, database, data coming in, MQTT, email / SMS, disk; **Back up now** (SQLite: a safe copy in `backend\backups\`, newest 10 kept, downloadable) |
-| Settings | The three home page figures (installations can count by themselves), the pump size used for the estimates, and **announcements** shown at the top of the pages of the logins you choose |
+| Settings | The three home page figures (installations can count by themselves), the pump size used for the estimates, the **contact details** in the home page footer, and **announcements** shown at the top of the pages of the logins you choose |
+| Control room, Enquiries | A full-screen view for an office TV (see section 14); questions sent from the home page footer |
 
 Safety: only admins can see or change an admin account; the last active admin can't be disabled or demoted; an admin can't disable their own account; "View as" can't change anything (the server refuses every change) and ends after 30 minutes or when the admin logs out; changing a role, resetting a password or disabling an account ends that person's logins at once.
+
+## 14. Smart features (0.7.0)
+
+### Tank forecast, pump health and smart fill
+Worked out from the readings the controllers already send (no extra hardware), in `backend/app/smart.py`:
+
+* **Coming up** (owner dashboard, technician's site page): "Lasts about 9 h. The motor will start by itself around 10:28 pm", "Full in about 12 min", or, when the motor can't start (ground tank low, auto paused, a fault), "Runs out around 9 pm". It learns how the home uses water at each hour of the day from the last two weeks with the motor off, and says how sure it is.
+* **Pump health** (owner Analytics, technician's site page, control room): how fast the pump fills the tank now compared with when it was new or last serviced, as a score out of 100 with a week-by-week chart. Below 70 the owner and the technician get a "Pump getting slow" alert.
+* **Smart fill** (owner, firmware 0.3.9+, off by default): fills the tank before the busiest hour of the day when it would run low during it; at most once a day.
+
+### Control room (Admin → Control room)
+A full-screen page for a TV in the office: every site on a dark map (green, amber, red; a pulsing ring where a motor runs now), today's water and electricity, active alerts, the sites that need a look soon (slow pumps, tanks running out, long offline) and a live feed. Refreshes every 10 seconds. **Full screen** hides the browser.
+
+### QR stickers
+Admin → Devices → **QR stickers** (also on the Developer's Devices page and each installation record) prints a sheet of stickers, three across on A4. Scanning one opens `/d/<device ID>`: owners go to their dashboard, staff to the site, the admin and developer to the device list; someone not logged in is asked to log in and comes back. Set **`PUBLIC_URL`** in `.env` to the app's internet address before printing stickers for customers (otherwise the codes point at this computer).
+
+### Two-step login
+Profile → **Two-step login** (any login; recommended for admins and developers): after the password, a 6-digit code from Google Authenticator, Microsoft Authenticator or Authy. Turning it on shows a QR code, then 8 one-time recovery codes. If someone loses their phone, the admin turns theirs off on their People page.
+
+### Step-by-step firmware updates (Developer → Devices, Admin → Firmware)
+Safer than updating every controller at once: a small first group (10 % by default) gets the new version, it is watched for a while (30 min by default), then everyone else is updated. If anyone in the first group fails to install, goes back to the old version by itself, goes offline or raises a motor fault, the update stops and the first group gets its old version back (when that version is in the firmware library). Controllers that are offline or running their motor wait and are tried every minute for a day.
+
+### AI helper ("Ask AI" in the top bar)
+Any login can ask about one of its sites in plain words ("Why didn't the motor start yesterday?"). The server answers from that site's records (status, motor history, the controller's event log, alerts, usage, forecast, pump health) with Claude, Anthropic's AI model (`claude-opus-5-5` through the official `anthropic` package). It is **off until you add a key** in `.env`:
+```
+ANTHROPIC_API_KEY=<your key from console.anthropic.com>
+ASSISTANT_DAILY_LIMIT=40        # questions per login per day
+ASSISTANT_EFFORT=medium         # low is faster and cheaper
+```
+When it is on, the question and a summary of that site's data are sent to Anthropic (no names, emails or phone numbers); the Privacy Policy says so. Each answer costs a little (billed by Anthropic).
+
+### Energy meter and flow meter (controller firmware 0.3.14+)
+Optional parts, off until the technician turns them on (USB `SET METER ON`, or the site page → **Energy and flow meters**): a PZEM-004T meter gives the mains voltage, motor current and real units used, keeps the motor off on low or high voltage, and stops it on overload or a dry run; a pulse flow meter gives the litres actually pumped. Wiring, parts and settings: `hardware/extra-sensors.md`. To put 0.3.14 on controllers, upload `motor_controller/motor_controller.ino` in Developer → Firmware library and send it with a step-by-step update.
+
+### Home page footer, policies and enquiries
+The home page ends with the policies (**/privacy**, **/terms**, **/cookies**, plain-language drafts in `frontend/src/policies.js`: have them checked before customers rely on them), the company's contact details and a question form. The admin fills in the phone number, WhatsApp, email, address and hours in **Settings → Contact details** (nothing shows until then). Questions land in **Admin → Enquiries** (and on the dashboard's Needs attention), and are emailed to the contact address when email is set up. A floating **Ask us** button on the home page leads to the form.
 
 ## If something fails
 

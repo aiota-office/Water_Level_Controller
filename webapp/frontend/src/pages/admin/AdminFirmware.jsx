@@ -2,6 +2,7 @@
 import { Link } from "react-router-dom";
 import { PageHead, fmtTime, useLoad } from "../../components/common.jsx";
 import { CsvButton, Empty, Kpi, StatusDot } from "./kit.jsx";
+import RolloutPanel from "../../components/RolloutPanel.jsx";
 
 const KIND = { motor: "Motor controller", sensor: "Sensor" };
 const STEP = { sent: "sent", ota_sent: "sent", received: "received", downloading: "downloading", installed: "installed",
@@ -18,6 +19,7 @@ export default function AdminFirmware() {
         <CsvButton name="jalota-firmware-behind.csv" rows={f.behind} columns={[["Device", (d) => d.device_id], ["Type", (d) => d.kind],
           ["Running", (d) => d.fw_version], ["Owner", (d) => d.owner], ["Online", (d) => (d.online ? "yes" : "no")]]} />
       </PageHead>
+      <RolloutPanel />
       <div className="kpis">
         {["motor", "sensor"].map((k) => (
           <Kpi key={k} icon="bolt" label={`Current ${KIND[k].toLowerCase()} version`} value={f.current[k]?.version || "—"}

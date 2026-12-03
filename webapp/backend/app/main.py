@@ -14,11 +14,11 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import inspect, select, text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import alerts, audit, config, mqtt_bridge
+from . import alerts, audit, config, mqtt_bridge, rollout
 from .db import Base, SessionLocal, engine
 from .models import User
-from .routers import (admin, alerts_api, analytics, auth, device_api, devices, firmware, firmware_library, insights, issues,
-                      public, stats, usb, users)
+from .routers import (admin, alerts_api, analytics, assistant, auth, device_api, devices, firmware, firmware_library, insights, issues,
+                      public, rollouts, stats, usb, users)
 from .security import hash_secret
 
 
@@ -78,7 +78,9 @@ async def lifespan(_app: FastAPI):
         firmware.ensure_builtin_templates(db)  # version 1 reference code into the firmware library
     mqtt_bridge.start()  # does nothing unless MQTT_HOST is set
     alerts.start()       # sends alert notifications, checks for controllers that went offline
+    rollout.start()      # moves step-by-step firmware updates along every minute
     yield
+    rollout.stop_loop()
     alerts.stop()
     mqtt_bridge.stop()
 
@@ -94,7 +96,7 @@ REST API of the water level controller web app. Everything is under **/api/v1**.
   `/api/device/report`. They are not listed here.
 """
 
-app = FastAPI(title="JALOTA API", version="0.3.0", description=API_DESCRIPTION, lifespan=lifespan)
+app = FastAPI(title="JALOTA API", version="0.7.0", description=API_DESCRIPTION, lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=config.CORS_ORIGINS,
@@ -108,8 +110,8 @@ app.add_middleware(
 app.add_middleware(audit.AuditMiddleware)     # who changed what (any login); the admin reads it under Audit log
 
 API_V1 = "/api/v1"
-ROUTERS = (auth, users, devices, device_api, issues, stats, analytics, firmware, firmware_library, usb, alerts_api, insights,
-           admin, public)
+ROUTERS = (auth, users, devices, device_api, issues, stats, analytics, rollouts, firmware, firmware_library, usb, alerts_api,
+           insights, admin, public, assistant)
 for r in ROUTERS:
     app.include_router(r.router, prefix=API_V1)
     # Old paths (no version): motor controllers already installed call /api/device/report, older copies of the web app

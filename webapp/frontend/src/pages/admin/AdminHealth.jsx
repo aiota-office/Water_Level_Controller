@@ -8,7 +8,7 @@ import { Empty, ago } from "./kit.jsx";
 function Check({ ok, warn, title, children }) {
   const cls = ok ? "ok" : warn ? "warn" : "bad";
   return (
-    <section className={`card health health-${cls}`}>
+    <section className={`card hcheck hcheck-${cls}`}>
       <div className="health-head"><span className={`health-dot ${cls}`} /><h2>{title}</h2></div>
       {children}
     </section>

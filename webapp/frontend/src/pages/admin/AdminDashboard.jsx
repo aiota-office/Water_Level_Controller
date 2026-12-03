@@ -5,13 +5,14 @@ import Icon from "../../components/Icon.jsx";
 import { ROLES } from "../../roles.js";
 import { Empty, hoursText, Kpi } from "./kit.jsx";
 
-const ATT_ICON = { offline: "wifi", alert: "alert", request: "inbox", service: "wrench", delivery: "mail", firmware: "bolt" };
+const ATT_ICON = { offline: "wifi", alert: "alert", request: "inbox", service: "wrench", delivery: "mail", firmware: "bolt", enquiry: "chat" };
 
 function attentionLink(a) {
   if (a.type === "device") return `/admin/devices?q=${encodeURIComponent(a.id)}`;
   if (a.type === "request") return `/admin/requests?open=${a.id}`;
   if (a.type === "alerts") return "/admin/alerts?failed=1";
   if (a.type === "firmware") return "/admin/firmware";
+  if (a.type === "enquiry") return "/admin/enquiries";
   return "/admin";
 }
 

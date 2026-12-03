@@ -12,6 +12,8 @@ import SiteScene, { Safe3D } from "../../components/three/SiteScene.jsx";
 import ConfirmButton from "../../components/ConfirmButton.jsx";
 import MotorQuick from "../../components/staff/MotorQuick.jsx";
 import SiteSettings from "../../components/staff/SiteSettings.jsx";
+import { ForecastCard, PumpHealthCard, useSmart } from "../../components/SmartCards.jsx";
+import { MeterLive, MeterSettings } from "../../components/MeterBits.jsx";
 import TankPicker from "../../components/staff/TankPicker.jsx";
 import UsbBar from "../../components/staff/UsbBar.jsx";
 import { usbLink, useUsbLink } from "../../lib/usbLink.js";
@@ -90,6 +92,7 @@ export default function UserDetail() {
 
 function ControllerView({ dev, sensors, reload }) {
   const st = dev.status || {};
+  const smart = useSmart(dev.device_id, !!st.motor?.on);
   const th = st.thresholds || {};
   const s = st.sensors || [];
   return (
@@ -105,8 +108,14 @@ function ControllerView({ dev, sensors, reload }) {
         </Safe3D>
       </section>
       <MotorQuick dev={dev} reload={reload} />
+      <MeterLive status={st} motorOn={!!st.motor?.on} />
+      <div className="sm-two">
+        <ForecastCard smart={smart} deviceId={dev.device_id} fw={dev.fw_version} />
+        <PumpHealthCard smart={smart} />
+      </div>
       <ConfigPanel dev={dev} reloadDevices={reload} />
       <SiteSettings dev={dev} sensors={sensors} reload={reload} />
+      <MeterSettings dev={dev} reload={reload} />
     </>
   );
 }

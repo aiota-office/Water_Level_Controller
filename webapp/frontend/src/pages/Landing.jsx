@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth.jsx";
-import Brand, { BrandStack } from "../components/Brand.jsx";
+import Brand from "../components/Brand.jsx";
+import SiteFooter from "../components/SiteFooter.jsx";
 import Icon from "../components/Icon.jsx";
 import IndiaImpact from "../components/IndiaImpact.jsx";
 import { InstallButton } from "../components/InstallApp.jsx";
@@ -198,85 +199,27 @@ function HowItWorks({ demo }) {
   );
 }
 
-// ---------- feature cards: each one carries a small live picture ----------
+// ---------- feature cards: six equal cards, each with two key points ----------
 const FEATURES = [
-  { id: "twin", icon: "tank", tag: "Digital twin", title: "See your site breathe",
-    text: "A live 3D twin of your tanks, pipes and pump. Owners watch the water move; technicians check an installation from the office instead of driving out.", hue: "#2f9be0" },
-  { id: "auto", icon: "wifi", tag: "Works offline", title: "Smart enough to work alone",
-    text: "Router off? Internet gone? The controller keeps deciding on site, so your water never waits for a connection.", hue: "#22a55b" },
-  { id: "safe", icon: "shield", tag: "Protection", title: "A safety net that never sleeps",
-    text: "Stops at full. Will not start on an empty ground tank. Shuts down a pump that runs dry.", hue: "#e08a1e" },
-  { id: "alert", icon: "mail", tag: "Alerts", title: "Hear it before you see it",
-    text: "Motor fault, low tank, a quiet sensor or an offline controller: the alert reaches you first, not a neighbour's complaint.", hue: "#e0527a" },
-  { id: "clock", icon: "clock", tag: "Control", title: "Your pump, on your clock",
-    text: "Schedule the hours that suit you, or switch ON, OFF or Auto from your phone. Share view-only or full control with family.", hue: "#8a63e6" },
-  { id: "ota", icon: "refresh", tag: "Over the air", title: "Always the latest, never a gamble",
-    text: "New controller software installs over Wi-Fi, proves it works, and rolls back by itself if it does not. The app tells you when it has an update too.", hue: "#17a2b8" },
+  { id: "twin", icon: "tank", tag: "Monitoring", title: "Live view of every site", hue: "#2f9be0",
+    text: "Tank levels, pump state and pipework on one live 3D view. Technicians can check an installation remotely before planning a visit.",
+    points: ["Live tank levels", "Remote site checks"] },
+  { id: "auto", icon: "wifi", tag: "Reliability", title: "Works even when offline", hue: "#22a55b",
+    text: "Every control decision is made on the controller itself. If the router or the internet goes down, the pump keeps following its levels and schedules.",
+    points: ["Local control", "No cloud dependency"] },
+  { id: "safe", icon: "shield", tag: "Protection", title: "Built-in pump protection", hue: "#e08a1e",
+    text: "Stops at the full mark, will not start on a low ground tank and shuts down a pump that runs dry. Every stop is logged with its reason.",
+    points: ["Dry-run stop", "Overflow stop"] },
+  { id: "alert", icon: "mail", tag: "Alerts", title: "Instant alerts", hue: "#e0527a",
+    text: "Motor faults, low tanks, silent sensors, offline controllers and a weakening pump are reported in the app, by email and by SMS as they happen.",
+    points: ["Email and SMS", "Full event history"] },
+  { id: "clock", icon: "clock", tag: "Control", title: "Schedules and remote control", hue: "#8a63e6",
+    text: "Set up to four daily schedules, or switch the pump ON, OFF or back to Auto from your phone. Share view-only or full access with family members.",
+    points: ["Four daily schedules", "Family access"] },
+  { id: "ota", icon: "refresh", tag: "Updates", title: "Safe over-the-air updates", hue: "#17a2b8",
+    text: "Controller firmware is updated over Wi-Fi, a small group first. A new version must prove it works, or the controller returns to the previous one.",
+    points: ["Staged roll-out", "Automatic rollback"] },
 ];
-
-function FeatureVisual({ id }) {
-  if (id === "twin") {
-    const wins = [];
-    for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) wins.push(<rect key={`${r}${c}`} className="tw-win" style={{ "--d": `${(r * 3 + c) * 0.35}s` }} x={157 + c * 19} y={34 + r * 15} width="11" height="8" rx="1.5" />);
-    return (
-      <svg className="fv fv-twin" viewBox="0 0 260 124" aria-hidden="true">
-        <rect className="tw-ground" x="0" y="100" width="260" height="24" />
-        <rect className="tw-ug" x="12" y="102" width="70" height="20" rx="3" />
-        <rect className="tw-ug-water" x="14" y="108" width="66" height="12" rx="2" />
-        <path className="tw-pipe" d="M82 110 H116 V22 H168" />
-        <rect className="tw-pump" x="96" y="92" width="26" height="14" rx="4" />
-        <rect className="tw-bldg" x="150" y="28" width="68" height="72" rx="3" />
-        {wins}
-        <rect className="tw-tank" x="166" y="8" width="36" height="22" rx="5" />
-        <rect className="tw-tank-water" x="168" y="12" width="32" height="16" rx="3" />
-      </svg>
-    );
-  }
-  if (id === "auto") {
-    return (
-      <div className="fv fv-auto" aria-hidden="true">
-        <span className="fv-chip off"><Icon name="wifi" size={16} /> Internet off</span>
-        <span className="fv-arrow"><i /></span>
-        <span className="fv-chip on"><Icon name="bolt" size={16} /> Pump still running</span>
-      </div>
-    );
-  }
-  if (id === "safe") {
-    return (
-      <ul className="fv fv-safe" aria-hidden="true">
-        {["Tank full: motor stops", "Ground tank empty: no start", "Pump runs dry: shutdown"].map((t, i) => (
-          <li key={t} style={{ "--d": `${i * 1.6}s` }}><span><Icon name="check" size={14} /></span>{t}</li>
-        ))}
-      </ul>
-    );
-  }
-  if (id === "alert") {
-    return (
-      <div className="fv fv-toasts" aria-hidden="true">
-        {[["Tank low · 22%", "drop"], ["Motor fault", "alert"], ["Sensor quiet · 12 min", "antenna"]].map(([t, ic], i) => (
-          <span key={t} className="fv-toast" style={{ "--d": `${i * 2.2}s` }}><Icon name={ic} size={15} /> {t}</span>
-        ))}
-      </div>
-    );
-  }
-  if (id === "clock") {
-    return (
-      <div className="fv fv-clock" aria-hidden="true">
-        <div className="fv-day"><i style={{ left: "25%", width: "6%" }} /><i style={{ left: "50%", width: "5%" }} /><i style={{ left: "76%", width: "8%" }} /><b /></div>
-        <div className="fv-day-scale"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
-        <div className="fv-seg"><span>ON</span><span>OFF</span><span className="on">AUTO</span></div>
-      </div>
-    );
-  }
-  return (
-    <div className="fv fv-ota" aria-hidden="true">
-      <div className="fv-ver"><span>0.3.12</span><Icon name="next" size={14} /><span>0.3.13</span></div>
-      <div className="fv-bar"><i /></div>
-      <div className="fv-steps"><span>Downloading</span><span>Checking</span><span>Running well</span></div>
-      <span className="fv-chip on"><Icon name="shield" size={14} /> Rollback ready</span>
-    </div>
-  );
-}
 
 // ---------- who it is for: a small scene and a handful of things you get ----------
 const WHO = [
@@ -356,26 +299,19 @@ const FAQ = [
   ["Does it work on my phone?", "Yes. Open JALOTA in your phone's browser and add it to the home screen. It then opens full-screen like any other app."],
 ];
 
-// One of the six feature cards: short until it is tapped, then it opens to show the text and its little picture.
-// (The open state is an attribute, not a class: the scroll-reveal adds its own class to this element and React must not wipe it.)
+// One of the six feature cards. All six are the same size (the grid makes every row as tall as the tallest card).
 function FeatureCard({ f, i }) {
-  const [open, setOpen] = useState(false);
-  const toggle = () => setOpen((o) => !o);
   return (
-    <article className="lp-tile lp-tile-x reveal" style={{ "--hue": f.hue, "--i": i }} data-open={open ? "" : undefined} onMouseMove={glow} onClick={toggle}>
-      <h3 className="lp-tile-h">
-        <button type="button" className="lp-tile-head" aria-expanded={open} aria-controls={`feat-${f.id}`} onClick={(e) => { e.stopPropagation(); toggle(); }}>
-          <span className="lp-tile-icon"><Icon name={f.icon} size={22} /></span>
-          <span className="lp-tile-titles"><span className="lp-tile-tag">{f.tag}</span><span className="lp-tile-title">{f.title}</span></span>
-          <span className="lp-tile-plus" aria-hidden="true" />
-        </button>
-      </h3>
-      <div className="lp-tile-more" id={`feat-${f.id}`}>
-        <div className="lp-tile-more-in">
-          <p>{f.text}</p>
-          <FeatureVisual id={f.id} />
-        </div>
+    <article className="lp-feat reveal" style={{ "--hue": f.hue, "--i": i }}>
+      <div className="lp-feat-top">
+        <span className="lp-feat-icon"><Icon name={f.icon} size={22} /></span>
+        <span className="lp-feat-tag">{f.tag}</span>
       </div>
+      <h3 className="lp-feat-title">{f.title}</h3>
+      <p className="lp-feat-text">{f.text}</p>
+      <ul className="lp-feat-pts">
+        {f.points.map((pt) => <li key={pt}><Icon name="check" size={15} />{pt}</li>)}
+      </ul>
     </article>
   );
 }
@@ -402,12 +338,26 @@ function LandingMenu({ user }) {
         <a href="#how" onClick={close}>How it works</a>
         <a href="#features" onClick={close}>Features</a>
         <a href="#faq" onClick={close}>FAQ</a>
+        <a href="#contact" onClick={close}>Contact</a>
         {user
           ? <Link className="btn lp-menu-main" to={`/${user.role}`} onClick={close}>Go to my dashboard</Link>
           : <a className="btn lp-menu-main" href="#login" onClick={close}>Log in</a>}
       </nav>
     </div>
   );
+}
+
+// A floating "Ask us" button that takes you to the question form in the footer; it hides while the footer is on screen
+function AskButton() {
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    const el = document.getElementById("contact");
+    if (!el || !("IntersectionObserver" in window)) return undefined;
+    const io = new IntersectionObserver(([e]) => setHidden(e.isIntersecting), { threshold: 0.15 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return <a className="lp-ask" href="#ask" data-hidden={hidden ? "" : undefined} tabIndex={hidden ? -1 : 0}><Icon name="chat" size={18} /> Ask us</a>;
 }
 
 export default function Landing() {
@@ -484,8 +434,8 @@ export default function Landing() {
 
       <section id="features" className="lp-section">
         <h2 className="reveal">Built for reliable water</h2>
-        <p className="lp-sub reveal">Everything a pump needs to stay safe, and everything you need to trust it.</p>
-        <div className="lp-bento">
+        <p className="lp-sub reveal">Monitoring, protection and control for every pump, in one system.</p>
+        <div className="lp-feats">
           {FEATURES.map((f, i) => <FeatureCard key={f.id} f={f} i={i} />)}
         </div>
       </section>
@@ -519,10 +469,8 @@ export default function Landing() {
         </div>
       </section>
 
-      <footer className="lp-foot">
-        <BrandStack className="lp-foot-logo" />
-        <p>Smart water level control · LoRa sensors · ESP32 controller · live web app</p>
-      </footer>
+      <SiteFooter />
+      <AskButton />
     </div>
   );
 }

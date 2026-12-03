@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import insights
+from .. import insights, smart
 from ..db import get_db
 from ..deps import current_user, get_visible_controller, require_control, require_roles
 from ..models import Alert, Device, User, utcnow
@@ -27,6 +27,37 @@ def usage(device_id: str, user: User = Depends(current_user), db: Session = Depe
     dev = get_visible_controller(db, user, device_id.upper())
     s = insights.site_settings(dev)
     return {**insights.usage(db, dev), "service": insights.service_state(db, dev), "away_until": s["away_until"]}
+
+
+@router.get("/devices/{device_id}/forecast")
+def forecast(device_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """When the overhead tank needs the motor (or runs out), learned from how this home uses water, and how healthy
+    the pump is (how fast it fills the tank now compared with when it was new)."""
+    dev = get_visible_controller(db, user, device_id.upper())
+    return {"forecast": smart.forecast(db, dev), "pump": smart.pump_health(db, dev)}
+
+
+class SmartFillIn(BaseModel):
+    on: bool
+
+
+@router.put("/devices/{device_id}/smart-fill")
+def set_smart_fill(device_id: str, body: SmartFillIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Smart fill: fill the tank before the busiest hour of the day when it would run low during it (firmware 0.3.9+)."""
+    from .firmware import fw_tuple
+    dev = get_visible_controller(db, user, device_id.upper())
+    require_control(user)
+    if body.on and fw_tuple(dev.fw_version) < fw_tuple("0.3.9"):
+        raise HTTPException(409, f"Smart fill needs controller firmware 0.3.9 or newer (this one runs {dev.fw_version or '?'}).")
+    s = dict(dev.settings or {})
+    if body.on:
+        s["smart_fill"] = True
+    else:
+        s.pop("smart_fill", None)
+    dev.settings = s
+    db.commit()
+    smart.clear_cache()
+    return {"on": body.on}
 
 
 class SiteIn(BaseModel):

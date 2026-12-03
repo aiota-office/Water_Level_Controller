@@ -50,6 +50,7 @@ export default function AdminUserDetail() {
             <RoleBadge role={u.role} />
             {u.is_active ? <span className="dot on">Active</span> : <span className="dot off">Disabled</span>}
             {u.parent_id && <span className="pill">Family login</span>}
+            {u.two_step && <span className="pill pill-ok" title="Asks for a code from an authenticator app after the password"><Icon name="shield" size={12} /> Two-step</span>}
             <span className="muted small">Last active {ago(u.last_active)}</span>
           </div>
           <div className="muted small">{u.email}{u.phone && ` · ${u.phone}`}</div>
@@ -112,6 +113,10 @@ export default function AdminUserDetail() {
                 onConfirm={() => attempt(() => api(`/api/admin/users/${u.id}/signout`, { method: "POST" }), "Signed out everywhere", setMsg).then(reload)}>
                 Sign out everywhere
               </ConfirmButton>
+              {u.two_step && !isMe && (
+                <ConfirmButton question={`Turn off two-step login for ${u.name || u.email}?`} detail="Use this when they lost the phone with the authenticator app. They log in with the password alone until they turn it on again."
+                  onConfirm={() => patch({ reset_two_step: true }, "Two-step login turned off for them")}>Turn off their two-step</ConfirmButton>
+              )}
               {!isMe && (u.is_active
                 ? <ConfirmButton question={`Disable ${u.name || u.email}?`} detail="They can't log in until you enable the account again. Nothing is deleted."
                     onConfirm={() => patch({ is_active: false }, "Account disabled")}>Disable account</ConfirmButton>

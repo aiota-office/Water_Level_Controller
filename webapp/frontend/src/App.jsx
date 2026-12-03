@@ -41,6 +41,11 @@ import AdminAudit from "./pages/admin/AdminAudit.jsx";
 import AdminHealth from "./pages/admin/AdminHealth.jsx";
 import AdminSettings from "./pages/admin/AdminSettings.jsx";
 import AdminMore from "./pages/admin/AdminMore.jsx";
+import ControlRoom from "./pages/admin/ControlRoom.jsx";
+import DeviceScan from "./pages/DeviceScan.jsx";
+import StickerSheet from "./pages/StickerSheet.jsx";
+import PolicyPage from "./pages/PolicyPage.jsx";
+import AdminEnquiries from "./pages/admin/AdminEnquiries.jsx";
 import { ViewAsStart, ViewEnded } from "./pages/ViewAs.jsx";
 
 // Only the logged-in user's own role area opens; any other role's pages send them home.
@@ -68,8 +73,13 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
+      <Route path="/privacy" element={<PolicyPage kind="privacy" />} />
+      <Route path="/terms" element={<PolicyPage kind="terms" />} />
+      <Route path="/cookies" element={<PolicyPage kind="cookies" />} />
       <Route path="/:role/login" element={<LoginRoute />} />
       <Route path="/:role/forgot" element={<ForgotRoute />} />
+      {/* Where the QR sticker on a device leads */}
+      <Route path="/d/:deviceId" element={<DeviceScan />} />
 
       <Route path="/owner" element={<Guard role="owner"><RoleLayout role="owner" /></Guard>}>
         <Route index element={<OwnerHome />} />
@@ -86,6 +96,7 @@ export default function App() {
         <Route path="users/:ownerId" element={<UserDetail />} />
         <Route path="map" element={<SitesMap />} />
         <Route path="record/:controller" element={<InstallRecord />} />
+        <Route path="stickers" element={<StickerSheet />} />
         <Route path="requests" element={<StaffRequests />} />
         <Route path="analytics" element={<StaffAnalytics />} />
         <Route path="profile" element={<ProfilePage />} />
@@ -105,6 +116,7 @@ export default function App() {
         <Route index element={<ProgrammedDevices />} />
         <Route path="firmware" element={<FirmwareBuilder />} />
         <Route path="library" element={<FirmwareLibrary />} />
+        <Route path="stickers" element={<StickerSheet />} />
         <Route path="record/:controller" element={<InstallRecord />} />
         <Route path="profile" element={<ProfilePage />} />
         <Route path="analytics" element={<DeveloperAnalytics />} />
@@ -121,8 +133,10 @@ export default function App() {
         <Route path="site/:ownerId" element={<UserDetail />} />
         <Route path="record/:controller" element={<InstallRecord />} />
         <Route path="stock" element={<AdminStock />} />
+        <Route path="stickers" element={<StickerSheet />} />
         <Route path="requests" element={<AdminRequests />} />
         <Route path="alerts" element={<AdminAlerts />} />
+        <Route path="enquiries" element={<AdminEnquiries />} />
         <Route path="firmware" element={<AdminFirmware />} />
         <Route path="reports" element={<AdminReports />} />
         <Route path="audit" element={<AdminAudit />} />
@@ -131,6 +145,9 @@ export default function App() {
         <Route path="profile" element={<ProfilePage />} />
         <Route path="more" element={<AdminMore />} />
       </Route>
+
+      {/* The control room: full screen, without the sidebar (for a TV in the office) */}
+      <Route path="/admin/control-room" element={<Guard role="admin"><ControlRoom /></Guard>} />
 
       {/* An admin's read-only "view as" tab, and the page shown when that view is over */}
       <Route path="/view-as" element={<ViewAsStart />} />

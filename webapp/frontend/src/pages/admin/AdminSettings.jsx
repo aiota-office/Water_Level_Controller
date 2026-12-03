@@ -19,6 +19,7 @@ export default function AdminSettings() {
     <div className="stack admin-page">
       <PageHead title="Settings" sub="What the public home page shows, how the reports estimate water and electricity, and messages to the logins." />
       <Figures s={s} reload={reload} />
+      <Contact s={s} reload={reload} />
       <Pump s={s} reload={reload} />
       <Announcements />
     </div>
@@ -40,11 +41,11 @@ function Figures({ s, reload }) {
       <h2><Icon name="home" size={18} /> Home page figures</h2>
       <p className="muted small">{s.figures_saved ? "The home page shows the numbers saved here." : "Not saved yet: the home page still shows its built-in sample figures."}</p>
       <form className="grid-form" onSubmit={save}>
-        <label className="check span2"><input type="checkbox" checked={f.installations_auto} onChange={set("installations_auto")} /> Count installations by themselves (now {s.installed_now})</label>
+        <label className="admin-check span2"><input type="checkbox" checked={f.installations_auto} onChange={set("installations_auto")} /> Count installations by themselves (now {s.installed_now})</label>
         {!f.installations_auto && <label>Installations<input type="number" min="0" value={f.installations} onChange={set("installations", true)} /></label>}
         <label>Water saved (million litres)<input type="number" min="0" step="0.1" value={f.water_million_litres} onChange={set("water_million_litres", true)} /></label>
         <label>Energy saved (kWh)<input type="number" min="0" value={f.energy_kwh} onChange={set("energy_kwh", true)} /></label>
-        <label className="check span2"><input type="checkbox" checked={f.sample} onChange={set("sample")} /> Show the "Sample figures" tag (untick once the numbers are real)</label>
+        <label className="admin-check span2"><input type="checkbox" checked={f.sample} onChange={set("sample")} /> Show the "Sample figures" tag (untick once the numbers are real)</label>
         <div className="figures-preview span2" aria-label="Preview">
           <div><small>Installations</small><strong>{Number(installs || 0).toLocaleString("en-IN")}+</strong></div>
           <div><small>Water saved</small><strong>{Number(f.water_million_litres || 0).toFixed(1)}</strong><span>million litres</span></div>
@@ -52,6 +53,36 @@ function Figures({ s, reload }) {
           {f.sample && <em>Sample figures</em>}
         </div>
         <div><button type="submit">Save figures</button></div>
+      </form>
+      <Msg msg={msg} />
+    </section>
+  );
+}
+
+// The company's contact details, shown in the footer of the home page and the policy pages
+function Contact({ s, reload }) {
+  const [c, setC] = useState(s.contact);
+  const [msg, setMsg] = useState(null);
+  const set = (k) => (e) => setC({ ...c, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
+  async function save(e) {
+    e.preventDefault();
+    if (c.email.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email.trim())) return setMsg({ ok: false, text: "That email address doesn't look right." });
+    await attempt(() => api("/api/admin/settings", { method: "PUT", body: { contact: { ...c, phone: c.phone.trim(), whatsapp: c.whatsapp.trim(), email: c.email.trim(), address: c.address.trim(), hours: c.hours.trim() } } }),
+      "Saved. The footer of the home page shows these now.", setMsg);
+    reload();
+  }
+  return (
+    <section className="card" id="contact">
+      <h2><Icon name="phone" size={18} /> Contact details</h2>
+      <p className="muted small">Shown in the footer of the home page, next to the question form. Leave a line empty to hide it.</p>
+      <form className="grid-form" onSubmit={save}>
+        <label>Phone number<input type="tel" value={c.phone} onChange={set("phone")} maxLength={30} placeholder="+91 98765 43210" /></label>
+        <label>WhatsApp number (optional)<input type="tel" value={c.whatsapp} onChange={set("whatsapp")} maxLength={30} placeholder="+91 98765 43210" /></label>
+        <label>Email<input type="email" value={c.email} onChange={set("email")} maxLength={200} placeholder="hello@example.com" /></label>
+        <label>Opening hours<input value={c.hours} onChange={set("hours")} maxLength={120} placeholder="Mon to Sat, 9 am to 6 pm" /></label>
+        <label className="span2">Address<textarea rows={3} value={c.address} onChange={set("address")} maxLength={400} placeholder="Office name, street, area, city, state, PIN" /></label>
+        <label className="admin-check span2"><input type="checkbox" checked={c.notify_enquiries} onChange={set("notify_enquiries")} /> Email me each new enquiry (needs the email above, and email set up on the server)</label>
+        <div><button type="submit">Save contact details</button></div>
       </form>
       <Msg msg={msg} />
     </section>
@@ -107,7 +138,7 @@ function Announcements() {
         <label>Stop showing on (optional)<input type="datetime-local" value={f.ends_at} onChange={(e) => setF({ ...f, ends_at: e.target.value })} /></label>
         <fieldset className="span2 role-picks">
           <legend>Show to</legend>
-          {AUDIENCE.map((r) => <label key={r} className="check"><input type="checkbox" checked={f.roles.includes(r)} onChange={() => toggleRole(r)} /> {ROLES[r].label}</label>)}
+          {AUDIENCE.map((r) => <label key={r} className="admin-check"><input type="checkbox" checked={f.roles.includes(r)} onChange={() => toggleRole(r)} /> {ROLES[r].label}</label>)}
           <span className="muted small">{f.roles.length ? "" : "Nothing ticked = everyone"}</span>
         </fieldset>
         <div><button type="submit">Post announcement</button></div>
