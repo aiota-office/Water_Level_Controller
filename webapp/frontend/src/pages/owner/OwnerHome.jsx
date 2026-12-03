@@ -207,14 +207,16 @@ function TankCard({ title, sensor, kind, th, motorOn, ageS, tank }) {
               ? <span>{t("Tank height")} <strong>{cm(height)}</strong>{depth != null && <> · {t("water")} <strong>≈ {cm(depth)}</strong> {t("deep")}</>}</span>
               : <span className="muted">{t("Tank height not entered")}{tank?.calibrate === "measure" ? ` (${t("measured on the sensor")})` : ""}</span>}
           </div>
-          {sensor?.flags > 0 && <div className="warn small">{flagText(sensor.flags)}</div>}
+          <div className="tank-alerts">
+            {sensor?.flags > 0 && <div className="warn small">{flagText(sensor.flags)}</div>}
+            {stale && <div className="warn small">{t("No new reading for {time}. Check the sensor's power.", { time: span(ageS, t) })}</div>}
+          </div>
           <div className="tank-meta">
             <span><Icon name="clock" size={14} /> {sensor ? ago(ageS, t) : t("no data")}</span>
             {sensor && <span><Bars rssi={sensor.rssi} down={sensor.down_rssi} /> {t("signal")}</span>}
             {sensor?.battery_mv > 0 && <Battery mv={sensor.battery_mv} />}
             {sensor && <span className="mono">{sensor.id}</span>}
           </div>
-          {stale && <div className="warn small">{t("No new reading for {time}. Check the sensor's power.", { time: span(ageS, t) })}</div>}
         </div>
       </div>
       {showMath && <LevelMath sensor={sensor} tank={tank} level={level} />}

@@ -258,3 +258,31 @@ button.ms-switch:hover:not(:disabled) { background: var(--bg-2); filter: none; }
 .ms-text small { color: var(--muted); font-size: 0.74rem; font-weight: 600; }
 button.ms-switch:focus-visible { outline: 3px solid color-mix(in srgb, var(--brand) 50%, transparent); outline-offset: 2px; }
 button.ms-switch:disabled { opacity: 0.55; }
+
+/* tank cards: the same zones in the same places, so two cards side by side line up row by row */
+.tank-card { gap: 14px; }
+.tank-card-head { min-height: 34px; }
+.tank-card-body { align-items: flex-start; flex: 1; gap: 8px; }
+.tank-numbers { flex: 1; display: grid; grid-template-rows: 56px minmax(40px, auto) minmax(46px, auto) auto; align-content: start; gap: 8px; }
+.tank-pct { align-self: center; }
+.tank-height { align-self: start; line-height: 1.4; }
+.tank-numbers > .warn.small, .tank-numbers > .small { line-height: 1.4; margin: 0; }
+.tank-meta { align-self: end; padding-top: 8px; border-top: 1px solid var(--line); }
+.big-mark.high span { top: 3px; }
+@media (max-width: 420px) { .tank-numbers { grid-template-rows: 46px minmax(40px, auto) minmax(46px, auto) auto; } }
+.tank-numbers { grid-template-rows: 56px 44px 84px auto; }
+.tank-height { flex-wrap: nowrap; align-items: flex-start; }
+.tank-height svg { flex: none; margin-top: 2px; }
+.tank-alerts { display: flex; flex-direction: column; gap: 4px; }
+@media (max-width: 420px) { .tank-numbers { grid-template-rows: 46px 44px 84px auto; } }
+
+/* the live strip: dot, text and site name on one tidy line, no loose gaps */
+.live-strip { flex-wrap: nowrap; align-items: flex-start; gap: 10px; padding: 9px 14px; line-height: 1.4; }
+.live-strip .live-dot { margin-top: 5px; }
+.live-strip > span:nth-child(2) { flex: 1; min-width: 0; }
+.live-strip > .grow { display: none; }
+.live-strip > .muted { flex: none; max-width: 32%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; }
+.alert-banner { padding: 10px 14px; align-items: flex-start; }
+.alert-banner > svg { margin-top: 2px; }
+.alert-sent { margin-top: 2px; }
+.page-head { margin-bottom: 0; }
