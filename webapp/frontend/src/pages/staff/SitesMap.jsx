@@ -10,6 +10,40 @@ import { PageHead, fmtTime, useLoad } from "../../components/common.jsx";
 const COLOR = { ok: "#1b8a4b", alert: "#e08a1e", off: "#c0392b" };
 const statusOf = (s) => (!s.online ? "off" : s.alerts > 0 ? "alert" : "ok");
 
+// The info card shown when a dot is clicked. Built with DOM text (never HTML) because names and places are typed by people.
+function siteCard(s, st, role) {
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const card = el("div", "sm-card");
+  const head = el("div", "sm-head");
+  const who = s.owner || s.controller_id;
+  head.appendChild(el("span", "sm-avatar", (who.trim()[0] || "?").toUpperCase()));
+  const names = el("div", "sm-names");
+  names.appendChild(el("strong", "", who));
+  names.appendChild(el("span", `sm-pill sm-${st}`, s.online ? (s.alerts ? `Online · ${s.alerts} alert${s.alerts > 1 ? "s" : ""}` : "Online") : "Offline"));
+  head.appendChild(names);
+  card.appendChild(head);
+  const rows = el("dl", "sm-rows");
+  const row = (k, v, href) => {
+    if (!v) return;
+    rows.appendChild(el("dt", "", k));
+    const dd = el("dd");
+    if (href) { const a = el("a", "", v); a.href = href; dd.appendChild(a); } else dd.textContent = v;
+    rows.appendChild(dd);
+  };
+  const tel = (s.phone || "").replace(/[^d+]/g, "");
+  row("Controller", s.controller_id);
+  row("Place", s.location);
+  row("Phone", s.phone, tel ? `tel:${tel}` : "");
+  row("Email", s.email, s.email ? `mailto:${encodeURIComponent(s.email)}` : "");
+  row("Technician", s.technician);
+  row("Devices", s.devices ? String(s.devices) : "");
+  row("Installed", s.installed_at ? fmtTime(s.installed_at) : "");
+  row("Last heard", s.last_seen ? fmtTime(s.last_seen) : s.online ? "" : "never");
+  card.appendChild(rows);
+  if (s.owner_id) { const a = el("a", "sm-open", "Open this user →"); a.href = `/${role}/users/${Number(s.owner_id)}`; card.appendChild(a); }
+  return card;
+}
+
 export default function SitesMap() {
   const { user } = useAuth();
   const [sites] = useLoad("/api/map", 30000);
@@ -32,14 +66,8 @@ export default function SitesMap() {
     for (const s of sites.filter((x) => x.lat != null && x.lon != null)) {
       const st = statusOf(s);
       const m = L.circleMarker([s.lat, s.lon], { radius: 11, color: "#fff", weight: 3, fillColor: COLOR[st], fillOpacity: 0.95 });
-      // Built with DOM text (never HTML) because names and places are typed by people
-      const box2 = document.createElement("div");
-      const title = document.createElement("strong"); title.textContent = s.owner || s.controller_id; box2.appendChild(title);
-      const line = (t) => { const d = document.createElement("div"); d.textContent = t; box2.appendChild(d); };
-      line(`${s.controller_id}${s.location ? ` · ${s.location}` : ""}`);
-      line(s.online ? (s.alerts ? `Online · ${s.alerts} alert${s.alerts > 1 ? "s" : ""}` : "Online") : `Offline${s.last_seen ? ` · last heard ${fmtTime(s.last_seen)}` : ""}`);
-      if (s.owner_id) { const a = document.createElement("a"); a.href = `/${user.role}/users/${Number(s.owner_id)}`; a.textContent = "Open this user"; box2.appendChild(a); }
-      m.bindPopup(box2);
+      const card = siteCard(s, st, user.role);
+      m.bindPopup(card, { className: "sm-popup", minWidth: 250, maxWidth: 300 });
       m.addTo(layer.current);
       pts.push([s.lat, s.lon]);
     }

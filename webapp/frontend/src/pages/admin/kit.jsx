@@ -1,5 +1,6 @@
 // Small pieces shared by the admin pages: paged lists, CSV export, badges, a side panel, "3 h ago".
 import { useCallback, useEffect, useState } from "react";
+import { pageList } from "../../components/Pager.jsx";
 import { apiList, saveFile } from "../../api.js";
 import Icon from "../../components/Icon.jsx";
 import { ROLES } from "../../roles.js";
@@ -25,13 +26,21 @@ export function usePaged(path, limit = 50, everyMs = 0) {
 }
 
 export function Pager({ offset, limit, total, setOffset }) {
-  if (!total || total <= limit) return total ? <div className="muted small admin-pager-note">{total} in all</div> : null;
+  if (!total) return null;
+  const last = Math.max(1, Math.ceil(total / limit));
+  const page = Math.floor(offset / limit) + 1;
   const end = Math.min(total, offset + limit);
+  if (last === 1) return <div className="muted small admin-pager-note">{total} in all</div>;
   return (
-    <div className="admin-pager">
+    <div className="pager">
       <span className="muted small">{offset + 1}–{end} of {total}</span>
-      <button type="button" className="ghost" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - limit))}>Previous</button>
-      <button type="button" className="ghost" disabled={end >= total} onClick={() => setOffset(offset + limit)}>Next</button>
+      <nav aria-label="Pages">
+        <button type="button" className="pg" disabled={page === 1} onClick={() => setOffset((page - 2) * limit)} aria-label="Previous page">‹</button>
+        {pageList(page, last).map((n, i) => n === "…"
+          ? <span key={`d${i}`} className="pg-dots">…</span>
+          : <button type="button" key={n} className={`pg ${n === page ? "active" : ""}`} onClick={() => setOffset((n - 1) * limit)} aria-current={n === page ? "page" : undefined}>{n}</button>)}
+        <button type="button" className="pg" disabled={page === last} onClick={() => setOffset(page * limit)} aria-label="Next page">›</button>
+      </nav>
     </div>
   );
 }

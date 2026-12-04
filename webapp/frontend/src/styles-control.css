@@ -112,3 +112,43 @@
   .cr-kpi-value { font-size: 1.6rem; }
   .cr-sites { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
 }
+
+/* light version: used when the app is in the light theme (the sun / moon switch in the header changes it) */
+.cr-root.cr-light {
+  --cr-bg: #f0f5fc; --cr-panel: #ffffff; --cr-line: #d6e0f1; --cr-text: #0a2a66; --cr-muted: #465b84;
+  --cr-ok: #267f26; --cr-warn: #b86e00; --cr-bad: #c0392b; --cr-off: #8a9bb8; --cr-live: #0b4dc4;
+  background: radial-gradient(1200px 600px at 70% -10%, #dbe8fa 0%, transparent 60%), var(--cr-bg);
+}
+.cr-root.cr-light .jl-on-light { display: block !important; }
+.cr-root.cr-light .jl-on-dark { display: none !important; }
+.cr-root.cr-light .cr-map, .cr-root.cr-light .leaflet-container { background: #e8eef7; }
+.cr-root.cr-light .cr-tiles { filter: none; }
+.cr-root.cr-light .leaflet-control-attribution { background: rgba(255, 255, 255, 0.8); }
+.cr-root.cr-light .cr-legend { background: rgba(255, 255, 255, 0.9); }
+.cr-root.cr-light .cr-pin i { border-color: #fff; }
+.cr-root.cr-light .cr-watch li { background: rgba(11, 77, 196, 0.05); }
+.cr-root.cr-light .cr-feed li { border-bottom-color: rgba(10, 42, 102, 0.08); }
+.cr-root.cr-light .cr-tank-bar { background: rgba(10, 42, 102, 0.08); }
+.cr-root.cr-light .cr-pump.is-learning { background: rgba(10, 42, 102, 0.07); }
+.cr-root.cr-light .cr-live { background: rgba(38, 127, 38, 0.12); }
+.cr-root .cr-theme { background: var(--cr-panel); color: var(--cr-text); border: 1px solid var(--cr-line); }
+.cr-root.cr-light .cr-tip { background: #fff; color: #0a2a66; border-color: #d6e0f1; box-shadow: 0 6px 20px rgba(10, 42, 102, 0.18); }
+.cr-root.cr-light .cr-tip::before { border-top-color: #fff !important; }
+
+/* paging: the rows never overlap the map; site cards are equal fixed-width tiles in a tidy grid */
+.cr-root { grid-template-rows: auto auto minmax(340px, 1fr) auto; }
+.cr-sites-wrap { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cr-sites { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(auto-fill, minmax(210px, 230px)); justify-content: start; overflow: visible; padding-bottom: 0; }
+.cr-site { min-height: 120px; }
+.cr-site-foot { margin-top: auto; }
+.cr-watch { max-height: none; overflow: visible; }
+.cr-root .pager { margin-top: 10px; flex-wrap: wrap; gap: 6px; }
+.cr-feed-panel .cr-feed { flex: 1; min-height: 0; }
+.cr-root .pager .muted { color: var(--cr-muted); }
+.cr-root .pg { background: var(--cr-panel); color: var(--cr-text); border-color: var(--cr-line); }
+.cr-root .pg.active { background: var(--cr-live); color: #fff; border-color: var(--cr-live); }
+@media (max-width: 900px) { .cr-root { grid-template-rows: none; } }
+
+/* inside the admin layout (sidebar stays): a normal block that fills the page; the Full screen button gives the TV view */
+.cr-root { position: relative; inset: auto; z-index: auto; overflow: visible; border-radius: 16px; min-height: calc(100vh - 130px); }
+.cr-root:fullscreen { position: fixed; inset: 0; min-height: 0; border-radius: 0; overflow: auto; }

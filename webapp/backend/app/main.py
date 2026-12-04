@@ -5,6 +5,7 @@ API docs (try every endpoint in the browser): http://localhost:8000/docs
 """
 import logging
 import secrets
+import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -14,7 +15,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import inspect, select, text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import alerts, audit, config, mqtt_bridge, rollout
+from . import alerts, assistant as assistant_core, audit, config, mqtt_bridge, rollout
 from .db import Base, SessionLocal, engine
 from .models import User
 from .routers import (admin, alerts_api, analytics, assistant, auth, device_api, devices, firmware, firmware_library, insights, issues,
@@ -79,6 +80,7 @@ async def lifespan(_app: FastAPI):
     mqtt_bridge.start()  # does nothing unless MQTT_HOST is set
     alerts.start()       # sends alert notifications, checks for controllers that went offline
     rollout.start()      # moves step-by-step firmware updates along every minute
+    threading.Thread(target=assistant_core.warm_up, daemon=True).start()     # loads the local AI model in the background
     yield
     rollout.stop_loop()
     alerts.stop()

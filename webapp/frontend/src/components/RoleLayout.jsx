@@ -1,4 +1,5 @@
 import Brand, { BrandMark } from "./Brand.jsx";
+import Slogan from "./Slogan.jsx";
 import { Fragment, useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { api, isViewMode } from "../api.js";
@@ -90,6 +91,7 @@ export default function RoleLayout({ role }) {
       {role === "owner" && <WaterBackground />}
       <aside className="sidebar">
         <div className="brand"><Brand /></div>
+        <Slogan variant="side" />
         <div className="role-chip">{r.label}</div>
         <nav className="side-nav">
           {r.nav.map((n, i) => (

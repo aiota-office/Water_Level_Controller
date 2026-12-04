@@ -1,5 +1,5 @@
 """AI helper: answers a question about one site in plain words ("Why didn't the motor start yesterday?") from that site's
-own records, using Claude (Anthropic's API, official `anthropic` package).
+own records. It tries Claude (Anthropic's API), then a free local model through Ollama, then the built-in rules.
 
 Off until ANTHROPIC_API_KEY is set in the server's .env (ASSISTANT_ENABLED=0 turns it off again). When it is on, the
 question and a summary of the site's data are sent to Anthropic to write the answer: no names, emails or phone numbers.
@@ -7,13 +7,15 @@ Each login may ask ASSISTANT_DAILY_LIMIT questions a day."""
 from __future__ import annotations
 
 import logging
+import time
 from datetime import datetime, timedelta
 
 import anthropic
+import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import alerts, config, insights, smart
+from . import alerts, builtin_helper, config, insights, smart
 from .models import Alert, Device, DeviceEvent, MotorEvent, Schedule, utcnow
 from .ratelimit import FailureLimiter
 
@@ -23,9 +25,10 @@ MODEL = config.ASSISTANT_MODEL
 LANG = {"en": "English", "hi": "Hindi", "mr": "Marathi", "kn": "Kannada"}
 daily = FailureLimiter(config.ASSISTANT_DAILY_LIMIT, 24 * 3600)     # questions per login per day
 _client: anthropic.Anthropic | None = None
+_claude_skip_until = 0.0
 
 SYSTEM = """You are the JALOTA helper, inside the web app of a smart water level controller used in Indian homes, apartments and farms.
-You answer questions about ONE site, using only the site data in the user's message. Times are India time (IST).
+You mainly answer questions about ONE site, using the site data in the user's message (for general questions you may use your own knowledge). Times are India time (IST).
 
 How a JALOTA site works:
 - Tank sensors (ultrasonic, LoRa radio) measure the overhead tank and the ground tank (sump) and send the level in %.
@@ -47,11 +50,11 @@ How to answer:
 - Base every statement on the data given. Quote the times and numbers that show it. If the data does not show the
   answer, say so plainly and say what to check. Never invent readings or events.
 - For anything electrical, opening the controller, or the pump itself, tell them to call their technician.
-- If the question is not about this water system, say briefly that you can only help with their JALOTA site."""
+- If the question is not about this water system, answer it helpfully and briefly anyway, as a general assistant would, and keep to the same short plain style."""
 
 
 def enabled() -> bool:
-    return config.ASSISTANT_ENABLED and bool(config.ANTHROPIC_API_KEY)
+    return config.ASSISTANT_ENABLED     # the built-in rules need no key
 
 
 def client() -> anthropic.Anthropic:
@@ -148,7 +151,7 @@ class HelperError(Exception):
         self.status, self.message = status, message
 
 
-def ask(context: str, question: str, lang: str = "en") -> dict:
+def ask_claude(context: str, question: str, lang: str = "en") -> dict:
     """One question, one answer. Raises HelperError with a status for the web app."""
     language = LANG.get(lang, "English")
     content = (f"<site_data>\n{context}\n</site_data>\n\nQuestion: {question.strip()}"
@@ -172,6 +175,8 @@ def ask(context: str, question: str, lang: str = "en") -> dict:
         raise HelperError(429, "The AI helper is busy right now. Try again in a minute.") from None
     except anthropic.BadRequestError as e:
         log.warning("Assistant: bad request: %s", e.message)
+        if "credit balance" in str(e.message).lower():
+            raise HelperError(503, "The AI helper's Anthropic account has no credit left. Ask the admin to add credit at console.anthropic.com (Plans & Billing).") from None
         raise HelperError(502, "The AI helper could not answer that. Try asking in a different way.") from None
     except anthropic.APIStatusError as e:
         log.warning("Assistant: API error %s: %s", e.status_code, e.message)
@@ -184,3 +189,62 @@ def ask(context: str, question: str, lang: str = "en") -> dict:
     if r.stop_reason == "max_tokens" and text:
         text += " …"
     return {"answer": text or "I couldn't find an answer in this site's data.", "model": r.model}
+
+
+def ask_ollama(context: str, question: str, lang: str = "en") -> dict:
+    """A model running on this computer through Ollama (ollama.com): free, private, no internet needed."""
+    language = LANG.get(lang, "English")
+    context = context[:3500]        # newest records come first; a shorter prompt is answered faster
+    content = (f"<site_data>\n{context}\n</site_data>\n\nQuestion: {question.strip()}"
+               + (f"\n\nAnswer in {language}." if language != "English" else ""))
+    try:
+        r = httpx.post(f"{config.OLLAMA_URL}/api/chat", timeout=180.0, json={
+            "model": config.OLLAMA_MODEL, "stream": False, "keep_alive": "60m",
+            "options": {"temperature": 0.2, "num_predict": 220, "num_ctx": 3072},
+            "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": content}]})
+    except httpx.HTTPError:
+        raise HelperError(502, "The local AI (Ollama) is not running.") from None
+    if r.status_code != 200:
+        raise HelperError(502, f"The local AI (Ollama) answered {r.status_code}: is the model {config.OLLAMA_MODEL} installed?")
+    text = ((r.json().get("message") or {}).get("content") or "").strip()
+    if not text:
+        raise HelperError(502, "The local AI gave an empty answer.")
+    return {"answer": text, "model": f"{config.OLLAMA_MODEL} (local)"}
+
+
+def ask(context: str, question: str, lang: str = "en", db: Session | None = None, dev: Device | None = None) -> dict:
+    """One question, one answer. Tries Claude, then a local Ollama model, then the built-in rules (ASSISTANT_PROVIDER)."""
+    chain = {"anthropic": ["anthropic"], "ollama": ["ollama"], "builtin": ["builtin"]}.get(config.ASSISTANT_PROVIDER)
+    if chain is None:
+        chain = (["anthropic"] if config.ANTHROPIC_API_KEY else []) + ["ollama", "builtin"]
+    global _claude_skip_until
+    last: HelperError | None = None
+    # Common site questions: the rules answer at once with the real numbers (English only; other languages go to the AI)
+    if config.ASSISTANT_FAST and config.ASSISTANT_PROVIDER == "auto" and lang == "en" and db is not None and dev is not None and builtin_helper.is_fast(question):
+        return {"answer": builtin_helper.answer(db, dev, question), "model": "built-in helper"}
+    for name in chain:
+        try:
+            if name == "anthropic" and time.time() < _claude_skip_until:
+                continue
+            if name == "anthropic":
+                return ask_claude(context, question, lang)
+            if name == "ollama":
+                return ask_ollama(context, question, lang)
+            if db is not None and dev is not None:
+                return {"answer": builtin_helper.answer(db, dev, question), "model": "built-in helper"}
+        except HelperError as e:
+            log.info("Assistant: %s unavailable (%s)", name, e.message)
+            last = e
+            if name == "anthropic" and e.status == 503:
+                _claude_skip_until = time.time() + 600      # key or credit problem: skip Claude for 10 minutes
+    raise last or HelperError(503, "The AI helper has no way to answer right now.")
+
+
+def warm_up() -> None:
+    """Load the local model into memory at start-up, so the first question is not slow."""
+    if config.ASSISTANT_PROVIDER not in ("auto", "ollama"):
+        return
+    try:
+        httpx.post(f"{config.OLLAMA_URL}/api/generate", timeout=120.0, json={"model": config.OLLAMA_MODEL, "prompt": "hi", "stream": False, "keep_alive": "60m", "options": {"num_predict": 1, "num_ctx": 3072}})
+    except httpx.HTTPError:
+        pass

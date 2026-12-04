@@ -30,7 +30,7 @@ def ask(body: AskIn, user: User = Depends(current_user), db: Session = Depends(g
     """Answer one question about one controller from its own records (status, motor history, event log, alerts,
     usage, forecast, pump health). The answer is written by Claude and can be wrong."""
     if not assistant.enabled():
-        raise HTTPException(503, "The AI helper is not switched on. The admin can turn it on with ANTHROPIC_API_KEY in the server's .env.")
+        raise HTTPException(503, "The AI helper is switched off (ASSISTANT_ENABLED=0 in the server's .env).")
     dev = get_visible_controller(db, user, body.device_id.strip().upper())
     wait = assistant.daily.wait_seconds(str(user.id))
     if wait:
@@ -39,7 +39,7 @@ def ask(body: AskIn, user: User = Depends(current_user), db: Session = Depends(g
                             headers={"Retry-After": str(wait)})
     context = assistant.site_context(db, dev, staff=user.role != "owner")
     try:
-        out = assistant.ask(context, body.question, body.lang)
+        out = assistant.ask(context, body.question, body.lang, db=db, dev=dev)
     except assistant.HelperError as e:
         raise HTTPException(e.status, e.message) from None
     assistant.daily.fail(str(user.id))      # counts as one of today's questions

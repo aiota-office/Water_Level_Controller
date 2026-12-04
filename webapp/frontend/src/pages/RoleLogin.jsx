@@ -1,6 +1,7 @@
 // One login page per role (owner, technician, supporter, developer): a coloured side panel that shows what the
 // role can do, and the sign-in form.
 import Brand from "../components/Brand.jsx";
+import Slogan from "../components/Slogan.jsx";
 import { useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth.jsx";
@@ -40,6 +41,10 @@ export default function RoleLogin({ role }) {
   const [busy, setBusy] = useState(false);
   const [ticket, setTicket] = useState("");        // set after a right password when two-step login is on
   const [code, setCode] = useState("");
+
+  // "This is a technician account. Use the Technician login." -> offer a button straight to that login
+  const wrongRole = (error.match(/This is an? (\w+) account/i) || [])[1]?.toLowerCase();
+  const wrongRoleOk = wrongRole && ROLES[wrongRole] && wrongRole !== role ? wrongRole : "";
 
   if (user && user.role === role) return <Navigate to={goTo} replace />;
 
@@ -96,6 +101,7 @@ export default function RoleLogin({ role }) {
             <Brand size="lg" />
             <ThemeToggle />
           </div>
+          <Slogan variant="login" />
           <div className="role-chip">{r.label} login</div>
           <h1 className="lg-title">{WELCOME[role]}</h1>
           <p className="muted small lg-hint">{HINT[role]}</p>
@@ -129,7 +135,14 @@ export default function RoleLogin({ role }) {
               <button type="button" className="forgot-link small lg-linkbtn" onClick={() => { setTicket(""); setCode(""); setError(""); }}>Use a different account</button>
             </>
           )}
-          {error && <div className="msg error" role="alert">{error}</div>}
+          {error && (
+            <div className="msg error" role="alert">
+              {error}
+              {wrongRoleOk && (
+                <Link to={`/${wrongRoleOk}/login`} className="lg-wrong-role">Go to the {ROLES[wrongRoleOk].short} login <Icon name="next" size={14} /></Link>
+              )}
+            </div>
+          )}
           <button type="submit" className={`lg-submit ${busy ? "busy" : ""}`} disabled={busy}>
             {busy ? <><span className="lg-spin" aria-hidden="true" /> Signing in…</> : ticket ? <>Confirm and log in <Icon name="next" size={16} /></> : <>Log in as {r.short} <Icon name="next" size={16} /></>}
           </button>

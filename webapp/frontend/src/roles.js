@@ -41,6 +41,7 @@ export const ROLES = {
       { to: "map", label: "Map", icon: "target" },
       { to: "install", label: "Setup tool", icon: "plus" },
       { to: "analytics", label: "Analytics", icon: "chart" },
+      { to: "profile", label: "Profile", icon: "user" },
     ],
   },
   developer: {

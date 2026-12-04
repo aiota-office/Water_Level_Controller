@@ -19,7 +19,7 @@ export default function AdminDevices() {
   const [techs] = useLoad("/api/admin/users?role=technician&limit=500");
   const qs = new URLSearchParams({ ...(q.trim() && { q: q.trim() }), ...(state && { state }), ...(kind && { kind }),
     ...(behind && { behind: "true" }), ...(tech && { technician_id: tech }) }).toString();
-  const list = usePaged(`/api/admin/devices${qs ? `?${qs}` : ""}`, 50, 30000);
+  const list = usePaged(`/api/admin/devices${qs ? `?${qs}` : ""}`, 10, 30000);
 
   return (
     <div className="stack admin-page">
@@ -29,7 +29,6 @@ export default function AdminDevices() {
           ["Online", (d) => (d.online ? "yes" : "no")], ["Last seen", (d) => d.last_seen || ""], ["Firmware", (d) => d.fw_version],
           ["Current version", (d) => d.latest], ["Active alerts", (d) => d.alerts], ["Location", (d) => d.location]]} />
         <Link className="btn ghost" to="/admin/map"><Icon name="target" size={16} /> Map</Link>
-        <Link className="btn ghost" to={`/admin/stickers${list.items?.length ? `?ids=${list.items.map((d) => d.device_id).join(",")}` : ""}`}><Icon name="qr" size={16} /> QR stickers</Link>
       </PageHead>
 
       <div className="filters">
@@ -102,7 +101,6 @@ function DeviceDrawer({ d, techs, onClose, onChanged }) {
       <div className="row wrap">
         {d.kind === "motor" && d.owner_id && <Link className="btn ghost" to={`/admin/record/${d.device_id}`}><Icon name="info" size={16} /> Installation record</Link>}
         {d.owner_id && <Link className="btn ghost" to={`/admin/site/${d.owner_id}`}><Icon name="home" size={16} /> Open site</Link>}
-        <Link className="btn ghost" to={`/admin/stickers?ids=${d.device_id}`}><Icon name="qr" size={16} /> QR sticker</Link>
       </div>
       <h3>Technician</h3>
       <div className="row wrap">

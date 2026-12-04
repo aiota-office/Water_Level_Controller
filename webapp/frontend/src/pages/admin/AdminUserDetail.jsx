@@ -124,7 +124,7 @@ export default function AdminUserDetail() {
                 : <button type="button" className="ghost" onClick={() => patch({ is_active: true }, "Account enabled")}>Enable account</button>)}
               {u.role === "owner" && !u.parent_id && (
                 <ConfirmButton question={`Delete ${u.name || u.email}?`} detail="Their login, requests and schedules are deleted; their devices go back to stock. This can't be undone."
-                  onConfirm={async () => { await api(`/api/users/${u.id}`, { method: "DELETE" }); nav("/admin/users?role=owner"); }}>Delete owner</ConfirmButton>
+                  onConfirm={async () => { await api(`/api/admin/users/${u.id}`, { method: "DELETE" }); nav("/admin/users?role=owner"); }}>Delete owner</ConfirmButton>
               )}
             </div>
             {!["owner"].includes(u.role) && <p className="muted small">Staff accounts are disabled rather than deleted, so their history stays readable.</p>}

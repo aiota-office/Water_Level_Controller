@@ -4,10 +4,13 @@
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import { useLoad } from "../../components/common.jsx";
 import Brand from "../../components/Brand.jsx";
+import Slogan from "../../components/Slogan.jsx";
 import Icon from "../../components/Icon.jsx";
+import ThemeToggle from "../../components/ThemeToggle.jsx";
+import { useTheme } from "../../theme.js";
+import { Pager, usePaged } from "../../components/Pager.jsx";
 
 const REFRESH_MS = 10000;
 const statusOf = (s) => (!s.online ? "off" : s.critical ? "bad" : s.alerts ? "warn" : "ok");
@@ -30,6 +33,10 @@ const time = (iso) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", mi
 export default function ControlRoom() {
   const [data, , error] = useLoad("/api/admin/live", REFRESH_MS);
   const now = useClock();
+  const watchP = usePaged(data?.watch, undefined, 3);     // 3 to a page: the panels never grow past the screen
+  const feedP = usePaged(data?.feed, undefined, 5);
+  const sitesP = usePaged(data?.sites, undefined, 5);
+  const theme = useTheme();            // follows the app: light stays light, with a sun / moon switch in the header
   const [full, setFull] = useState(false);
   const root = useRef(null);
   const [seenAt, setSeenAt] = useState(0);
@@ -57,9 +64,10 @@ export default function ControlRoom() {
   const ago = seenAt ? Math.round((now.getTime() - seenAt) / 1000) : null;
 
   return (
-    <div className="cr-root" ref={root}>
+    <div className={`cr-root ${theme === "dark" ? "" : "cr-light"}`} ref={root}>
       <header className="cr-top">
         <Brand size="sm" className="cr-brand" />
+        <Slogan variant="side" className="slg-cr" />
         <span className="cr-title">Control room</span>
         <span className={`cr-live ${error ? "is-down" : ""}`}><i />{error ? "Connection lost" : ago == null ? "Connecting…" : ago < 3 ? "Live" : `Live · ${ago}s ago`}</span>
         <span className="cr-grow" />
@@ -67,8 +75,8 @@ export default function ControlRoom() {
           <strong>{now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</strong>
           <small>{now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" })}</small>
         </span>
+        <ThemeToggle className="cr-theme" />
         <button type="button" className="cr-btn" onClick={toggleFull}><Icon name="fullscreen" size={16} /> {full ? "Exit full screen" : "Full screen"}</button>
-        {!full && <Link className="cr-btn" to="/admin"><Icon name="back" size={16} /> Admin</Link>}
       </header>
 
       <section className="cr-kpis">
@@ -95,31 +103,34 @@ export default function ControlRoom() {
             <h2><Icon name="eye" size={16} /> Needs a look</h2>
             {!data ? <div className="cr-muted">…</div> : !data.watch.length ? <div className="cr-muted">Nothing right now. Every pump and tank looks fine.</div> : (
               <ul className="cr-watch">
-                {data.watch.map((w, i) => (
+                {watchP.pageRows.map((w, i) => (
                   <li key={`${w.controller_id}-${i}`} className={`is-${w.level}`}>
                     <strong>{w.owner}</strong><span>{w.text}</span><code>{w.controller_id}</code>
                   </li>
                 ))}
               </ul>
             )}
+            <Pager p={watchP} noun="sites" />
           </section>
           <section className="cr-panel cr-feed-panel">
             <h2><Icon name="clock" size={16} /> Live feed</h2>
             {!data ? <div className="cr-muted">…</div> : !data.feed.length ? <div className="cr-muted">Nothing has happened in the last 12 hours.</div> : (
               <ul className="cr-feed">
-                {data.feed.map((e) => (
+                {feedP.pageRows.map((e) => (
                   <li key={`${e.kind}-${e.controller_id}-${e.at}`} className={`is-${e.kind}`}>
                     <time>{time(e.at)}</time><span className="cr-feed-dot" /><span><strong>{e.site}</strong> {e.text}</span>
                   </li>
                 ))}
               </ul>
             )}
+            <Pager p={feedP} noun="events" />
           </section>
         </aside>
       </main>
 
+      <div className="cr-sites-wrap">
       <section className="cr-sites">
-        {(data?.sites || []).map((s) => {
+        {sitesP.pageRows.map((s) => {
           const st = statusOf(s);
           return (
             <div key={s.controller_id} className={`cr-site is-${st} ${s.running ? "is-running" : ""}`}>
@@ -137,6 +148,8 @@ export default function ControlRoom() {
         })}
         {data && !data.sites.length && <div className="cr-muted">No installations yet.</div>}
       </section>
+      <Pager p={sitesP} noun="installations" />
+      </div>
     </div>
   );
 }

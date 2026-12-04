@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api.js";
 import Brand from "./Brand.jsx";
+import Slogan, { SloganLine } from "./Slogan.jsx";
 import { useLoad } from "./common.jsx";
 import Icon from "./Icon.jsx";
 
@@ -29,6 +30,10 @@ export default function SiteFooter() {
   }, []);
   return (
     <footer className="sf" id="contact">
+      <div className="slg-head">
+        <Slogan variant="foot" />
+        <SloganLine />
+      </div>
       <div className="sf-top">
         <div className="sf-col sf-brand">
           <div className="sf-logo"><Brand /></div>

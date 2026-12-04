@@ -1,0 +1,19 @@
+/* Slogan "Features are the Future": the last word carries the brand gradient. Classes are prefixed slg-. */
+.slg { margin: 0; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.slg .slg-hot {
+  background: linear-gradient(100deg, #0B4DC4 0%, #0C8E9A 55%, #3AA935 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+}
+[data-theme="dark"] .slg .slg-hot, .cr-root:not(.cr-light) .slg .slg-hot { background: linear-gradient(100deg, #5aa2ff, #4fd1c5 55%, #7ddc6f); -webkit-background-clip: text; background-clip: text; }
+.slg-line { margin: 8px auto 0; max-width: 52ch; color: var(--muted); font-size: 0.95rem; line-height: 1.5; text-align: center; }
+.slg-side { font-size: 0.86rem; font-weight: 700; margin: -4px 0 10px; padding-left: 2px; opacity: 0.95; }
+.slg-login { font-size: 1.05rem; margin: 8px 0 2px; }
+.slg-cr { font-size: 0.8rem; margin-left: 14px; opacity: 0.9; }
+
+/* Footer header: the slogan centred above the footer columns */
+.slg-head { display: flex; flex-direction: column; align-items: center; padding: 4px 0 26px; margin-bottom: 26px; border-bottom: 1px solid var(--line); }
+.sf .slg-foot { position: relative; color: var(--text); font-size: clamp(1.7rem, 3.6vw, 2.5rem); padding-bottom: 14px; text-align: center; }
+.sf .slg-foot::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 64px; height: 4px; margin-left: -32px; border-radius: 4px; background: linear-gradient(90deg, #0B4DC4, #3AA935); }
+
+@media (max-width: 760px) { .slg-cr { display: none; } }
+.sf .slg-line { font-size: 0.95rem; }

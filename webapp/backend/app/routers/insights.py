@@ -273,8 +273,18 @@ def site_map(user: User = Depends(require_roles(*STAFF)), db: Session = Depends(
             "location": dev.location or (owner.address if owner else ""), "lat": c[0] if c else None, "lon": c[1] if c else None,
             "online": bool(seen and (now - seen).total_seconds() < config.OFFLINE_AFTER_SECONDS), "alerts": n_alerts,
             "last_seen": dev.last_seen,
+            # for the info card shown when a dot is clicked
+            "phone": (owner.phone or "") if owner else "", "email": owner.email if owner else "",
+            "address": (owner.address or "") if owner else "",
+            "technician": _display_name(db.get(User, dev.technician_id)) if dev.technician_id else "",
+            "devices": len(db.scalars(select(Device.id).where(Device.owner_id == dev.owner_id)).all()) if dev.owner_id else 0,
+            "installed_at": dev.installed_at,
         })
     return sites
+
+
+def _display_name(u) -> str:
+    return ((u.name or u.email) if u else "")
 
 
 @router.get("/my-technician")

@@ -22,7 +22,7 @@ export default function AdminAudit() {
   const [days, setDays] = useState(30);
   const qs = new URLSearchParams({ days: String(days), ...(actor && { actor_id: actor }), ...(q.trim() && { q: q.trim() }),
     ...(role && { role }), ...(result && { result }) }).toString();
-  const list = usePaged(`/api/admin/audit?${qs}`, 100, 30000);
+  const list = usePaged(`/api/admin/audit?${qs}`, 10, 30000);
 
   return (
     <div className="stack admin-page">

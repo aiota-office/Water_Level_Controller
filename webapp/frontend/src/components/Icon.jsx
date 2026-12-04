@@ -7,6 +7,8 @@ const PATHS = {
   chat: "M4 5h16v11H8l-4 4z",
   chart: "M4 20V10m6 10V4m6 16v-7m4 7H2",
   plus: "M12 4v16M4 12h16",
+  edit: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
+  trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6m4-6v6",
   user: "M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm-8 9a8 8 0 0 1 16 0",
   camera: "M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z",
   users: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 10a7 7 0 0 1 14 0m1-10a3 3 0 1 0 0-6m2 16a6 6 0 0 0-3-5",
@@ -55,6 +57,9 @@ const PATHS = {
   layers: "M12 3l9 5-9 5-9-5zM3 13l9 5 9-5",
   fullscreen: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
   send: "M4 12l16-8-6 16-3-7z",
+  sliders: "M4 7h9M17 7h3M4 17h3M11 17h9M13 5v4M7 15v4",
+  mic: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3M9 21h6",
+  volume: "M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12",
 };
 
 export default function Icon({ name, size = 20 }) {

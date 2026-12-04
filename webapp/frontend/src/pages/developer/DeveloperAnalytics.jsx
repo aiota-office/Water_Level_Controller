@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { BarChart, Donut, HBars, LiveBadge, PageHead, RangeTabs, Tiles, useLoad } from "../../components/common.jsx";
 import Icon from "../../components/Icon.jsx";
+import { Paged } from "../../components/Pager.jsx";
 
 const shortDate = (d) => new Date(d + "T00:00").toLocaleDateString([], { day: "numeric", month: "short" });
 
@@ -76,22 +77,28 @@ export default function DeveloperAnalytics() {
       <div className="two-col">
         <section className="card">
           <h2>Firmware versions in use</h2>
-          <HBars items={a.firmware_versions.map((x) => ({ label: x.version, value: x.count }))} />
+          <Paged rows={a.firmware_versions} noun="versions">
+            {(rows) => <HBars items={rows.map((x) => ({ label: x.version, value: x.count }))} />}
+          </Paged>
         </section>
         <section className="card">
           <h2>Recent activity</h2>
           {!builds?.length ? <div className="muted small">Nothing yet. Program a board from New firmware.</div> : (
-            <ul className="timeline">
-              {builds.slice(0, 8).map((x, i) => {
-                const st = STATUS[x.status] || STATUS.generated;
-                return (
-                  <li key={x.id} className={`tl-${st.tone}`} style={{ animationDelay: `${i * 60}ms` }}>
-                    <span className="tl-dot"><Icon name={st.icon} size={14} /></span>
-                    <span className="tl-body"><strong className="mono">{x.device_id}</strong> {st.text}{x.edited ? " · edited code" : ""}<small>v{x.fw_version} · {ago(x.updated_at)}</small></span>
-                  </li>
-                );
-              })}
-            </ul>
+            <Paged rows={builds} noun="builds">
+              {(rows) => (
+                <ul className="timeline">
+                  {rows.map((x, i) => {
+                    const st = STATUS[x.status] || STATUS.generated;
+                    return (
+                      <li key={x.id} className={`tl-${st.tone}`} style={{ animationDelay: `${i * 60}ms` }}>
+                        <span className="tl-dot"><Icon name={st.icon} size={14} /></span>
+                        <span className="tl-body"><strong className="mono">{x.device_id}</strong> {st.text}{x.edited ? " · edited code" : ""}<small>v{x.fw_version} · {ago(x.updated_at)}</small></span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </Paged>
           )}
         </section>
       </div>

@@ -122,3 +122,7 @@
   .lg *, .lg *::before, .lg *::after, .login-wrap *, .login-wrap *::before, .login-wrap *::after { animation: none !important; transition-duration: 0.01ms !important; }
   .lg-bg .bubble { display: none; }
 }
+
+/* wrong-login error: a button to the right login */
+.lg-wrong-role { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-weight: 700; color: inherit; text-decoration: underline; }
+.msg.error .lg-wrong-role { display: flex; }

@@ -117,3 +117,7 @@
 .ota-steps li.now::before { background: linear-gradient(90deg, var(--role), var(--line)); background-size: 200% 100%; animation: sweep 1.2s linear infinite; }
 .ota-steps li.stopped { color: var(--danger); font-weight: 600; }
 .ota-steps li.stopped::before { background: var(--danger); }
+
+/* the tracker message wraps inside its box (table cells are nowrap, so it ran out of the box) */
+.ota-track { box-sizing: border-box; white-space: normal; }
+.ota-track > .small { white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }

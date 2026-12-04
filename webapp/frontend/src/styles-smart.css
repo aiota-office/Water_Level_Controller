@@ -61,24 +61,7 @@
 .sm-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
 @media (max-width: 520px) { .sm-two { grid-template-columns: 1fr; } }
 
-/* QR stickers (pages/StickerSheet.jsx) and the page a scanned sticker opens (pages/DeviceScan.jsx) */
-.sticker-sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
-.sticker { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 12px; background: #fff; color: #0b1a24;
-  break-inside: avoid; }
-.sticker .qr { flex: none; }
-.sticker-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.sticker-text .jl-on-dark { display: none !important; }
-.sticker-text .jl-on-light { display: block !important; }
-.sticker-text strong { font-size: 1.05rem; letter-spacing: 0.02em; }
-.sticker-text span { font-size: 0.8rem; color: #33495a; }
-.sticker-text small { font-size: 0.72rem; color: #5b7183; }
-@media print {
-  .sticker-page .sticker-sheet, .sticker-page .sticker-sheet * { visibility: visible; }
-  .sticker-page .sticker-sheet { position: absolute; left: 0; top: 0; width: 100%; grid-template-columns: repeat(3, 1fr); gap: 4mm; }
-  .sticker { border: 1px dashed #bbb; border-radius: 3mm; padding: 3mm; }
-  @page { size: A4; margin: 10mm; }
-}
-
+/* The page a scanned device code opens (pages/DeviceScan.jsx) */
 .scan-page { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 16px; background: var(--bg); }
 .scan-card { width: min(440px, 100%); display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 24px; }
 .scan-card h1 { margin: 6px 0 0; font-size: 1.4rem; }
@@ -157,6 +140,14 @@
 .ai-form { display: flex; gap: 8px; align-items: flex-end; padding: 10px 16px; border-top: 1px solid var(--line); }
 .ai-form textarea { flex: 1; resize: none; min-height: 44px; }
 .ai-form button { height: 44px; width: 48px; padding: 0; display: grid; place-items: center; }
+.ai-form .ai-mic { width: 48px; }
+.ai-mic.live { background: var(--danger); color: #fff; border-color: var(--danger); animation: ai-pulse 1.2s ease-out infinite; }
+@keyframes ai-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 55%, transparent); } 100% { box-shadow: 0 0 0 12px transparent; } }
+.ai-head { display: flex; align-items: center; gap: 8px; }
+.ai-head h2 { flex: 1; }
+.ai-speak.on { background: color-mix(in srgb, var(--accent, #0B4DC4) 15%, transparent); color: var(--accent, #0B4DC4); }
+.ai-voice { margin: 0; padding: 0 16px 6px; font-size: 0.8rem; color: var(--muted); }
+.ai-voice.err { color: var(--danger); }
 .ai-note { margin: 0; padding: 0 16px calc(12px + env(safe-area-inset-bottom)); font-size: 0.75rem; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .ai-panel, .ai-dots i { animation: none; } }
 
@@ -169,3 +160,11 @@
 .mt-now { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
 .mt-now > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--bg-2); }
 .mt-now small { color: var(--muted); }
+
+.ai-listen { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 4px 10px; height: auto; font-size: 0.8rem; border-radius: 999px; background: transparent; border: 1px solid var(--line); color: var(--muted); }
+.ai-listen.on { background: color-mix(in srgb, var(--accent, #0B4DC4) 15%, transparent); color: var(--accent, #0B4DC4); border-color: currentColor; }
+
+.ai-voiceset { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 10px 16px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--accent, #0B4DC4) 5%, transparent); }
+.ai-voiceset label { display: flex; flex-direction: column; gap: 3px; font-size: 0.75rem; color: var(--muted); flex: 1 1 140px; min-width: 0; }
+.ai-voiceset select { width: 100%; min-width: 0; }
+.ai-voiceset button { height: 38px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; }

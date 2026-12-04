@@ -48,9 +48,6 @@ export default function InstallRecord() {
       <div className="row no-print">
         <button type="button" className="ghost" onClick={() => history.back()}><Icon name="back" size={16} /> Back</button>
         <div className="grow" />
-        {["technician", "admin", "developer"].includes(user?.role) && (
-          <Link className="btn ghost" to={`/${user.role}/stickers?ids=${[c.device_id, ...(r.sensors || []).map((x) => x.device_id)].join(",")}`}><Icon name="qr" size={16} /> QR stickers</Link>
-        )}
         <button onClick={() => window.print()}><Icon name="save" size={16} /> Print / Save as PDF</button>
       </div>
 

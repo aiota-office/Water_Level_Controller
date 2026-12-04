@@ -23,7 +23,8 @@ from .. import alerts, audit, config, insights, mqtt_bridge
 from ..db import engine, get_db
 from ..deps import Page, page_params, paginate, require_roles, revoke_sessions
 from ..models import (ROLES, Alert, Announcement, AppSetting, AuditEvent, Command, Device, DeviceEvent, Enquiry,
-                      FirmwareBuild, FirmwareTemplate, Issue, LoginSession, MotorEvent, Reading, User, utcnow)
+                      FirmwareBuild, FirmwareTemplate, Issue, LoginSession, MotorEvent, PasswordReset, Reading,
+                      Schedule, User, utcnow)
 from ..security import VIEW_AS_MINUTES, create_view_token, hash_secret
 from .analytics import LOCAL_TZ, _months_back, _online
 from .devices import as_aware
@@ -212,6 +213,71 @@ def overview(_admin: User = AdminUser, db: Session = Depends(get_db)):
         },
         "generated_at": now,
     }
+
+
+@router.get("/trend")
+def trend(kind: str, days: int | None = None, start: str | None = None, end: str | None = None,
+          _admin: User = AdminUser, db: Session = Depends(get_db)):
+    """One dashboard chart for a chosen period: the last `days` days, a `start`..`end` date range, or everything
+    (no days, no start). Up to 62 days is one bar per day; longer is one bar per month."""
+    if kind not in ("requests", "alerts", "installs"):
+        raise HTTPException(400, "kind must be requests, alerts or installs")
+    now = utcnow()
+    today = now.astimezone(LOCAL_TZ).date()
+
+    def parse(s):
+        try:
+            return datetime.strptime(s, "%Y-%m-%d").date()
+        except (TypeError, ValueError):
+            return None
+
+    issues = db.scalars(select(Issue)).all() if kind == "requests" else []
+    alert_rows = db.scalars(select(Alert)).all() if kind == "alerts" else []
+    inst_dates = [_local_day(d.installed_at) for d in db.scalars(select(Device).where(Device.kind == "motor", Device.owner_id.is_not(None)))
+                  if d.installed_at] if kind == "installs" else []
+
+    stamps = ([_local_day(i.created_at) for i in issues] + [_local_day(i.resolved_at) for i in issues if i.resolved_at]
+              + [_local_day(a.started_at) for a in alert_rows] + inst_dates)
+    lo, hi = parse(start), parse(end) or today
+    if lo is None:
+        if days:
+            lo = today - timedelta(days=max(1, min(days, 1100)) - 1)
+        else:                                            # "All": from the first record
+            lo = parse(min(stamps)) if stamps else today - timedelta(days=13)
+    if lo > hi:
+        lo, hi = hi, lo
+    if (hi - lo).days > 1100:
+        lo = hi - timedelta(days=1100)
+
+    monthly = kind == "installs" or (hi - lo).days > 62
+    if monthly:
+        buckets, cur = [], lo.replace(day=1)
+        while cur <= hi:
+            buckets.append(cur.strftime("%Y-%m"))
+            cur = (cur.replace(day=28) + timedelta(days=4)).replace(day=1)
+        key = lambda s: s[:7]                            # noqa: E731
+    else:
+        buckets = [(lo + timedelta(days=k)).isoformat() for k in range((hi - lo).days + 1)]
+        key = lambda s: s                                # noqa: E731
+    inside = set(buckets)
+
+    if kind == "requests":
+        opened, closed = Counter(), Counter()
+        for i in issues:
+            opened[key(_local_day(i.created_at))] += 1
+            if i.resolved_at:
+                closed[key(_local_day(i.resolved_at))] += 1
+        rows = [{"label": b, "opened": opened.get(b, 0), "resolved": closed.get(b, 0)} for b in buckets]
+    elif kind == "alerts":
+        agg = defaultdict(lambda: {"critical": 0, "warning": 0})
+        for a in alert_rows:
+            agg[key(_local_day(a.started_at))][a.level if a.level in ("critical", "warning") else "warning"] += 1
+        rows = [{"label": b, **agg[b]} for b in buckets]
+    else:
+        c = Counter(key(s) for s in inst_dates)
+        rows = [{"label": b, "count": c.get(b, 0)} for b in buckets]
+    return {"bucket": "month" if monthly else "day", "from": lo.isoformat(), "to": hi.isoformat(), "rows": rows,
+            "total": sum(sum(v for k, v in r.items() if k != "label") for r in rows if r["label"] in inside)}
 
 
 # ---------- people (every account of every role) ----------
@@ -403,6 +469,63 @@ def update_user(user_id: int, body: AdminUserPatch, request: Request, admin: Use
     db.refresh(u)
     audit.note(request, "Changed an account", "user", u.id, f"{u.email}: " + (", ".join(changed) or "nothing changed"))
     return _user_row(db, u)
+
+
+def _user_refs(db: Session, user_id: int) -> dict[str, int]:
+    """Rows in other tables that still point at this account (devices, requests, commands, builds, other accounts...).
+    Login sessions and password codes are not counted: they go with the account."""
+    from ..db import Base
+    out = {}
+    for table in Base.metadata.sorted_tables:
+        if table.name in ("login_sessions", "password_resets"):
+            continue
+        for fk in table.foreign_keys:
+            if fk.column.table.name == "users" and fk.column.name == "id":
+                n = db.scalar(select(func.count()).select_from(table).where(table.c[fk.parent.name] == user_id)) or 0
+                if n and not (table.name == "users" and fk.parent.name == "id"):
+                    out[table.name] = out.get(table.name, 0) + n
+    return out
+
+
+@router.delete("/users/{user_id}", status_code=204)
+def delete_user(user_id: int, request: Request, admin: User = AdminUser, db: Session = Depends(get_db)):
+    """Delete an account. An owner: devices go back to stock, requests and schedules are removed, family logins go too.
+    Staff: only when nothing in the system points at them any more (otherwise disable them, so history stays readable)."""
+    from .devices import release_device
+    u = _target(db, user_id)
+    if u.id == admin.id:
+        raise HTTPException(400, "You can't delete your own account")
+    if u.role == "admin" and _other_active_admins(db, u.id) == 0:
+        raise HTTPException(400, "This is the only active admin. Make another admin first.")
+    label = f"{u.role} {u.email}"
+    family = db.scalars(select(User).where(User.parent_id == u.id)).all() if u.role == "owner" else []
+    if u.role == "owner":
+        for dev in db.scalars(select(Device).where(Device.owner_id == u.id)):
+            release_device(db, dev)
+        for issue in db.scalars(select(Issue).where(Issue.owner_id == u.id)):
+            db.delete(issue)
+        for sched in db.scalars(select(Schedule).where(Schedule.created_by_id == u.id)):
+            db.delete(sched)
+        for cmd in db.scalars(select(Command).where(Command.created_by_id == u.id)):
+            cmd.created_by_id = admin.id
+        for f in family:
+            for s in db.scalars(select(LoginSession).where(LoginSession.user_id == f.id)):
+                db.delete(s)
+            db.delete(f)
+        db.flush()
+    refs = _user_refs(db, u.id)
+    if refs:
+        db.rollback()
+        raise HTTPException(409, "This account can't be deleted because it has history: "
+                                 + ", ".join(f"{n} in {t.replace('_', ' ')}" for t, n in refs.items())
+                                 + ". Disable it instead; nothing is lost.")
+    for s in db.scalars(select(LoginSession).where(LoginSession.user_id == u.id)):
+        db.delete(s)
+    for p in db.scalars(select(PasswordReset).where(PasswordReset.user_id == u.id)):
+        db.delete(p)
+    db.delete(u)
+    db.commit()
+    audit.note(request, "Deleted an account", "user", user_id, label + (f" and {len(family)} family login(s)" if family else ""))
 
 
 @router.post("/users/{user_id}/signout")

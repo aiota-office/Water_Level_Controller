@@ -1,6 +1,8 @@
 // Admin dashboard: the headline numbers, what needs attention now, and the trends.
 import { Link } from "react-router-dom";
-import { BarChart, LiveBadge, PageHead, useLoad } from "../../components/common.jsx";
+import { BarChart, LiveBadge, PageHead, RangeTabs, useLoad } from "../../components/common.jsx";
+import { Pager, usePaged } from "../../components/Pager.jsx";
+import { useState } from "react";
 import Icon from "../../components/Icon.jsx";
 import { ROLES } from "../../roles.js";
 import { Empty, hoursText, Kpi } from "./kit.jsx";
@@ -17,11 +19,46 @@ function attentionLink(a) {
 }
 
 const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : "—");
-const day = (d) => new Date(d).toLocaleDateString([], { day: "numeric", month: "short" });
-const month = (m) => new Date(`${m}-01`).toLocaleDateString([], { month: "short" });
+const day = (d) => new Date(d + "T00:00").toLocaleDateString([], { day: "numeric", month: "short" });
+
+// One trend chart with its own period filter: quick ranges, All, or a From / To date range.
+function TrendCard({ title, kind, presets, start, series }) {
+  const [range, setRange] = useState(start);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const custom = range === "custom";
+  const q = custom ? `start=${from}&end=${to}` : range === "all" ? "" : `days=${range}`;
+  const [t] = useLoad(`/api/admin/trend?kind=${kind}&${q}`, 30000);
+  const fmt = (l) => (l.length === 7
+    ? new Date(l + "-01T00:00").toLocaleDateString([], { month: "short", ...(t && t.rows.length > 12 ? { year: "2-digit" } : {}) })
+    : day(l));
+  const full = (d) => new Date(d + "T00:00").toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
+  const label = t ? `${full(t.from)} – ${full(t.to)}` : "";
+  return (
+    <section className="card trend-card">
+      <div className="trend-head">
+        <h2>{title}</h2>
+        <RangeTabs value={range} onChange={setRange} options={[...presets, ["all", "All"], ["custom", "Dates"]]} />
+      </div>
+      {custom && (
+        <div className="hist-filter trend-dates">
+          <label>From<input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} /></label>
+          <label>To<input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} /></label>
+        </div>
+      )}
+      {!t ? <div className="muted small">Loading…</div> : (
+        <>
+          <BarChart key={`${range}${from}${to}`} data={t.rows} labelKey="label" fmtLabel={fmt} series={series} />
+          <div className="muted small trend-foot">{label}{label ? " · " : ""}{t.total} in total</div>
+        </>
+      )}
+    </section>
+  );
+}
 
 export default function AdminDashboard() {
   const [o, , error] = useLoad("/api/admin/overview", 30000);
+  const attP = usePaged(o?.attention, undefined, 5);
   if (error && !o) return <div className="card warn-text">{error}</div>;
   if (!o) return <div className="muted">Loading…</div>;
   const k = o.kpis;
@@ -54,7 +91,7 @@ export default function AdminDashboard() {
           </div>
           {!o.attention.length ? <Empty>Nothing needs you right now.</Empty> : (
             <ul className="att-list">
-              {o.attention.map((a, i) => (
+              {attP.pageRows.map((a, i) => (
                 <li key={`${a.kind}-${a.id}-${i}`} className={`att att-${a.level}`}>
                   <span className="att-icon"><Icon name={ATT_ICON[a.kind] || "info"} size={16} /></span>
                   <Link to={attentionLink(a)} className="att-text">
@@ -66,6 +103,7 @@ export default function AdminDashboard() {
               ))}
             </ul>
           )}
+          <Pager p={attP} noun="items" />
         </section>
 
         <div className="stack">
@@ -93,21 +131,12 @@ export default function AdminDashboard() {
       </div>
 
       <div className="admin-grid three">
-        <section className="card">
-          <h2>Requests, last 14 days</h2>
-          <BarChart data={o.series.requests_per_day} labelKey="date" fmtLabel={day}
-            series={[{ key: "opened", label: "Opened", color: "var(--warn)" }, { key: "resolved", label: "Solved", color: "var(--ok)" }]} />
-        </section>
-        <section className="card">
-          <h2>Alerts, last 14 days</h2>
-          <BarChart data={o.series.alerts_per_day} labelKey="date" fmtLabel={day}
-            series={[{ key: "critical", label: "Critical", color: "var(--danger)" }, { key: "warning", label: "Warning", color: "var(--warn)" }]} />
-        </section>
-        <section className="card">
-          <h2>Installations, last 12 months</h2>
-          <BarChart data={o.series.installs_per_month} labelKey="month" fmtLabel={month}
-            series={[{ key: "count", label: "Installed", color: "var(--role)" }]} />
-        </section>
+        <TrendCard title="Requests" kind="requests" start="14" presets={[["7", "7d"], ["14", "14d"], ["30", "30d"]]}
+          series={[{ key: "opened", label: "Opened", color: "var(--warn)" }, { key: "resolved", label: "Solved", color: "var(--ok)" }]} />
+        <TrendCard title="Alerts" kind="alerts" start="14" presets={[["7", "7d"], ["14", "14d"], ["30", "30d"]]}
+          series={[{ key: "critical", label: "Critical", color: "var(--danger)" }, { key: "warning", label: "Warning", color: "var(--warn)" }]} />
+        <TrendCard title="Installations" kind="installs" start="365" presets={[["180", "6m"], ["365", "12m"], ["730", "24m"]]}
+          series={[{ key: "count", label: "Installed", color: "var(--role)" }]} />
       </div>
 
       {Object.keys(k.firmware.latest).length === 0 && (

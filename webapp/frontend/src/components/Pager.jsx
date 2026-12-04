@@ -15,7 +15,7 @@ export function pageList(cur, last) {
 
 // Keeps the page number and the optional date range; hands back the rows of the current page.
 // `dateOf(row)` returns the timestamp to filter by (leave it out for a list without a date filter).
-export function usePaged(rows, dateOf) {
+export function usePaged(rows, dateOf, size = PAGE) {
   const [page, setPage] = useState(1);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -24,11 +24,11 @@ export function usePaged(rows, dateOf) {
     const k = dayKey(dateOf(r));
     return (!from || k >= from) && (!to || k <= to);
   }), [rows, from, to]); // eslint-disable-line react-hooks/exhaustive-deps
-  const last = Math.max(1, Math.ceil(shown.length / PAGE));
+  const last = Math.max(1, Math.ceil(shown.length / size));
   useEffect(() => { setPage(1); }, [from, to]);
   useEffect(() => { if (page > last) setPage(last); }, [page, last]);
-  const start = (page - 1) * PAGE;
-  return { shown, pageRows: shown.slice(start, start + PAGE), page, setPage, last, start, from, setFrom, to, setTo, filtered: Boolean(from || to) };
+  const start = (page - 1) * size;
+  return { size, shown, pageRows: shown.slice(start, start + size), page, setPage, last, start, from, setFrom, to, setTo, filtered: Boolean(from || to) };
 }
 
 export function DateFilter({ p, label = "" }) {
@@ -45,7 +45,7 @@ export function Pager({ p, noun = "" }) {
   if (!p.shown.length) return null;
   return (
     <div className="pager">
-      <span className="muted small">{p.start + 1}–{Math.min(p.start + PAGE, p.shown.length)} of {p.shown.length}{noun ? ` ${noun}` : ""}</span>
+      <span className="muted small">{p.start + 1}–{Math.min(p.start + (p.size || PAGE), p.shown.length)} of {p.shown.length}{noun ? ` ${noun}` : ""}</span>
       {(
         <nav aria-label="Pages">
           <button type="button" className="pg" disabled={p.page === 1} onClick={() => p.setPage(p.page - 1)} aria-label="Previous page">‹</button>
@@ -60,7 +60,7 @@ export function Pager({ p, noun = "" }) {
 }
 
 // A list that shows 10 rows at a time: <Paged rows={rows} noun="devices">{(pageRows) => <table>…</table>}</Paged>
-export function Paged({ rows, noun = "", children }) {
-  const p = usePaged(rows);
+export function Paged({ rows, noun = "", size, children }) {
+  const p = usePaged(rows, undefined, size);
   return <>{children(p.pageRows)}<Pager p={p} noun={noun} /></>;
 }

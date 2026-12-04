@@ -285,12 +285,18 @@ def test_assistant(client, monkeypatch):
     mc = site(oid, history_days=5)
     h = H(client, email)
     monkeypatch.setattr(config, "ANTHROPIC_API_KEY", "")
-    assert client.get(f"{V1}/assistant/status", headers=h).json()["enabled"] is False
+    monkeypatch.setattr(config, "ASSISTANT_PROVIDER", "builtin")
+    assert client.get(f"{V1}/assistant/status", headers=h).json()["enabled"] is True      # the built-in helper needs no key
+    r = client.post(f"{V1}/assistant/ask", headers=h, json={"device_id": mc, "question": "What are the tank levels?"})
+    assert r.status_code == 200 and r.json()["model"] == "built-in helper" and r.json()["answer"]
+    monkeypatch.setattr(config, "ASSISTANT_ENABLED", False)
     assert client.post(f"{V1}/assistant/ask", headers=h, json={"device_id": mc, "question": "Why?"}).status_code == 503
+    monkeypatch.setattr(config, "ASSISTANT_ENABLED", True)
+    monkeypatch.setattr(config, "ASSISTANT_PROVIDER", "auto")
     monkeypatch.setattr(config, "ANTHROPIC_API_KEY", "test-key")
     seen = {}
 
-    def fake_ask(context, question, lang="en"):
+    def fake_ask(context, question, lang="en", db=None, dev=None):
         seen.update(context=context, question=question, lang=lang)
         return {"answer": "It started at 06:10 because the tank fell below 30%.", "model": config.ASSISTANT_MODEL}
     monkeypatch.setattr(assistant, "ask", fake_ask)

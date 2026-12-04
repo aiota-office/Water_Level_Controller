@@ -16,6 +16,7 @@ import "./styles-admin.css";
 import "./styles-smart.css";
 import "./styles-control.css";
 import "./styles-footer.css";
+import "./styles-slogan.css";
 import "./styles-compat.css";       // last: plain fallbacks for browsers that are too old for the modern colours
 
 registerServiceWorker();   // installable as a phone / computer app

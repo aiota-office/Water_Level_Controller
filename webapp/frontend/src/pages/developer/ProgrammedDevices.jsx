@@ -132,7 +132,6 @@ export default function ProgrammedDevices() {
   return (
     <div className="stack">
       <PageHead title="Devices" sub="Every board in the system: flashed from here, or registered by a technician from its label. “Programmed — not assigned” boards are waiting for a technician.">
-        <Link className="btn ghost" to={`/developer/stickers${shown?.length ? `?ids=${shown.map((d) => d.device_id).join(",")}` : ""}`}>QR stickers</Link>
         <Link className="btn" to="/developer/firmware">+ New firmware</Link>
       </PageHead>
       <Tiles items={[

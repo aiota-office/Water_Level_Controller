@@ -29,7 +29,7 @@ export default function AdminAlerts() {
   const [level, setLevel] = useState("");
   const [days, setDays] = useState(30);
   const qs = new URLSearchParams({ days: String(days), ...(active && { active: "true" }), ...(failed && { failed: "true" }), ...(level && { level }) }).toString();
-  const list = usePaged(`/api/admin/alerts?${qs}`, 50, 60000);
+  const list = usePaged(`/api/admin/alerts?${qs}`, 10, 60000);
   const [sum] = useLoad(`/api/admin/alerts/summary?days=${days}`, 60000);
 
   return (

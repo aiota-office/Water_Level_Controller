@@ -486,3 +486,10 @@ h3.no-top { margin-top: 0; }
 .num-box input[type="number"]:focus { outline: 2px solid color-mix(in srgb, var(--c) 40%, transparent); border-radius: 8px; }
 .num-unit { min-width: 2.4em; margin-left: -2px; font-size: 0.85rem; color: var(--muted); }
 .num-set small, .num-set .slider-cm { color: var(--muted); font-size: 0.78rem; }
+
+/* on-site test buttons: three equal tiles in a row, "Tap to run" on the same line in every tile */
+.test-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; }
+.test-card { height: 100%; justify-content: flex-start; }
+.test-card .test-state { margin-top: auto; padding-top: 6px; }
+@media (max-width: 700px) { .test-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 380px) { .test-grid { grid-template-columns: minmax(0, 1fr); } }
