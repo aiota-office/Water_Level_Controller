@@ -62,7 +62,7 @@ export default function InstallWizard() {
     <div className="stack">
       <PageHead title={user.role === "technician" ? "New installation" : "Setup tool"} sub="Create the user, link their sensors and motor controller, write the settings, test, save." />
       <div className="wizard-progress"><div style={{ width: `${(step / (STEPS.length - 1)) * 100}%` }} /></div>
-      <ol className="stepper">
+      <ol className="stepper stepper-grid" style={{ "--n": STEPS.length }}>
         {STEPS.map(([s, icon], i) => (
           <li key={s} className={i === step ? "active" : i < step ? "done" : ""}>
             <button onClick={() => i < step && setStep(i)} disabled={i > step}><span>{i < step ? "✓" : <Icon name={icon} size={13} />}</span>{s}</button>

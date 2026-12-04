@@ -448,3 +448,27 @@ h3.no-top { margin-top: 0; }
 .sensor-fix-more summary { cursor: pointer; font-weight: 600; color: var(--brand-dark); }
 /* a long hint in one sensor tile must not stretch the tile next to it */
 .live-sensors { align-items: start; }
+
+/* the steps of the wizards: equal boxes in straight rows and columns, whatever the width */
+.stepper-grid { display: grid; grid-template-columns: repeat(var(--n, 7), minmax(0, 1fr)); gap: 8px; }
+.stepper-grid li { min-width: 0; }
+.stepper-grid button { height: 100%; min-height: 48px; justify-content: flex-start; gap: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1280px) { .stepper-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .stepper-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stepper-grid li:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+.wizard-card .grid-form { align-items: start; }
+.wizard-card .grid-form label { display: flex; flex-direction: column; gap: 6px; }
+.wizard-card .grid-form .row { align-self: center; }
+
+/* sensor cards in the wizard: compact, all the settings in one row where there is room */
+.sensor-card { padding: 10px 14px; gap: 8px; }
+.sensor-card-head { gap: 10px; }
+.sensor-card .sensor-badge { width: 32px; height: 32px; border-radius: 10px; }
+.sensor-card .grid-form { grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 8px 12px; align-items: start; }
+.sensor-card .grid-form .span2 { grid-column: auto; }
+.sensor-card .grid-form > .muted.span2 { grid-column: 1 / -1; }
+.sensor-card .grid-form label { gap: 4px; font-size: 0.8rem; }
+.sensor-card input, .sensor-card select { height: 36px; padding: 4px 10px; font-size: 0.9rem; }
+.sensor-card .tank-picker select, .sensor-card .tank-picker input { flex: 1 1 100%; }
+.sensor-card .read-id { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sensor-card .read-id .small-btn { padding: 2px 8px; font-size: 0.78rem; }
+@media (min-width: 900px) { .sensor-card .grid-form { grid-template-columns: repeat(5, minmax(0, 1fr)); } }

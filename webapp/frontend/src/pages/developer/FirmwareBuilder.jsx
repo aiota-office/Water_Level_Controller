@@ -235,7 +235,7 @@ export default function FirmwareBuilder() {
   return (
     <div className="stack">
       <PageHead title={reflashId ? `Re-flash ${reflashId}` : "New firmware"} sub="Generate the code for one device ID, adjust it, build it, and upload it to the PCB." />
-      <ol className="stepper">
+      <ol className="stepper stepper-grid" style={{ "--n": STEPS.length }}>
         {STEPS.map((s, i) => (
           <li key={s} className={i === step ? "active" : i < step ? "done" : ""}>
             <button onClick={() => go(i)} disabled={i > reachable || !!busy} title={i <= reachable ? `Go to ${s}` : ""}><span>{i + 1}</span>{s}</button>
