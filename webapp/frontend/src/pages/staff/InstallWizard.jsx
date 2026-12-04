@@ -286,12 +286,11 @@ function ControllerStep({ ctrl, setCtrl, sensors, onSensor }) {
     <div className="stack">
       <StepTitle n={4} icon="chip" title="Add the motor controller" sub="Plug the controller in and read its ID, or type it from the label (MC-xxxxxx)." />
       <UsbBar />
-      <div className="grid-form">
+      <div className="grid-form" style={{ maxWidth: 420 }}>
         <label>Device ID
           <input className="mono" value={ctrl.device_id} onChange={(e) => setCtrl({ ...ctrl, device_id: e.target.value.toUpperCase() })} placeholder="MC-E5965C" />
           <ReadIdButton kind="motor" onId={(id) => setCtrl({ ...ctrl, device_id: id })} />
         </label>
-        <label>Location<input value={ctrl.location} onChange={set("location")} placeholder="e.g. Ravi's house" /></label>
       </div>
       <div className="chips">
         {sensors.map((s) => (
@@ -312,10 +311,21 @@ function ControllerStep({ ctrl, setCtrl, sensors, onSensor }) {
           {!ohTank && <div className="muted small">Enter the overhead tank's height in step 2 (Sensors) to see these levels in cm too.</div>}
           {!gapOk && <div className="warn">OFF level must be at least 10% above the ON level.</div>}
           <h3>Relays and safety</h3>
-          <Slider label="Longest single run" value={Number(ctrl.maxrun)} min={5} max={240} unit=" min" onChange={setN("maxrun")} />
+          <Slider label="Longest single run" value={Number(ctrl.maxrun)} min={5} max={240} step={5} unit=" min" onChange={setN("maxrun")} />
           <Slider label="Rest between starts" value={Number(ctrl.minoff)} min={1} max={60} unit=" min" onChange={setN("minoff")} />
           {ctrl.motor_type !== "starter"
-            ? <label>Relay 2<select value={ctrl.relay2} onChange={set("relay2")}><option value="spare">Spare</option><option value="motor2">Second motor</option><option value="valve">Valve</option></select></label>
+            ? (
+              <div className="num-set">
+                <div className="num-row">
+                  <span className="num-label">Relay 2</span>
+                  <div className="seg">
+                    {[["spare", "Spare"], ["motor2", "Second motor"], ["valve", "Valve"]].map(([v, l]) => (
+                      <button type="button" key={v} className={ctrl.relay2 === v ? "active" : ""} onClick={() => setCtrl({ ...ctrl, relay2: v })}>{l}</button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )
             : <div className="muted small">Relay 2 is the starter's STOP button.</div>}
         </div>
         <TankPreview low={Number(ctrl.low)} high={Number(ctrl.high)} tank={ohTank} />

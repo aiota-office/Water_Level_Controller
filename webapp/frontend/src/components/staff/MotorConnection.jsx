@@ -97,7 +97,7 @@ export default function MotorConnection({ type = "direct", pulseMs = 1000, onCha
         <h3>Wiring: {m.title.toLowerCase()}</h3>
         <ol className="motor-conn-steps">{m.steps.map((s) => <li key={s}>{s}</li>)}</ol>
         {type === "starter" && (
-          <Slider label="Press length (START and STOP)" value={pulseMs} min={200} max={3000} unit=" ms"
+          <Slider label="Press length (START and STOP)" value={pulseMs} min={200} max={3000} step={100} unit=" ms"
             onChange={(v) => onChange({ type, pulseMs: Math.round(v / 100) * 100 })} />
         )}
         {m.note && <p className="muted small">{m.note}</p>}

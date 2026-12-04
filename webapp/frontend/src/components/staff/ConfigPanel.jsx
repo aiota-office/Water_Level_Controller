@@ -24,15 +24,29 @@ export function thresholdCommands(t, current = {}) {
   return cmds;
 }
 
-// A slider with its number, label, the same point in cm (for tank levels) and a help line
-export function Slider({ label, help, value, onChange, min, max, unit = "%", color, cm }) {
+// A setting you change with a number box and − / + buttons (type a value, or tap − and +; it stays inside min and max),
+// with the label, the same point in cm (for tank levels) and a help line. Kept under the old name "Slider" for its callers.
+export function Slider({ label, help, value, onChange, min, max, unit = "%", color, cm, step = 1 }) {
+  const n = Number(value) || 0;
+  const clamp = (v) => Math.min(max, Math.max(min, v));
+  const nudge = (d) => onChange(clamp(Math.round((n + d) / step) * step));
+  const shown = unit.trim().startsWith("(") ? "" : unit;                      // " (off)" style units are not shown beside the box
   return (
-    <label className="slider">
-      <span className="slider-top"><span>{label}</span><strong style={color ? { color } : undefined}>{value}{unit}</strong></span>
-      <input type="range" min={min} max={max} value={value || 0} onChange={(e) => onChange(Number(e.target.value))} style={color ? { accentColor: color } : undefined} />
+    <div className="num-set">
+      <div className="num-row">
+        <span className="num-label">{label}</span>
+        <span className="num-box" style={color ? { "--c": color } : undefined}>
+          <button type="button" aria-label={`Less: ${label}`} onClick={() => nudge(-step)} disabled={n <= min}>−</button>
+          <input type="number" inputMode="numeric" min={min} max={max} step={step} value={value ?? ""} aria-label={label}
+            onChange={(e) => onChange(e.target.value === "" ? "" : Number(e.target.value))}
+            onBlur={(e) => onChange(clamp(Number(e.target.value) || min))} />
+          <span className="num-unit">{shown.trim() || (unit.trim().startsWith("(") ? unit.trim() : "")}</span>
+          <button type="button" aria-label={`More: ${label}`} onClick={() => nudge(step)} disabled={n >= max}>+</button>
+        </span>
+      </div>
       {cm && <span className="slider-cm">{cm}</span>}
       {help && <small>{help}</small>}
-    </label>
+    </div>
   );
 }
 
@@ -257,7 +271,7 @@ export default function ConfigPanel({ dev, reloadDevices }) {
             {sensorDevs && !ohTank && <div className="muted small">Enter the overhead tank's height on its sensor card (Sensor nodes, below) to see these levels in cm too.</div>}
             {!gapOk && <div className="warn">OFF level must be at least 10% above the ON level.</div>}
             <h3>Safety limits</h3>
-            <Slider label="Longest single run" help="Stops with a fault if the tank hasn't filled by then" value={t.maxrun} min={5} max={240} unit=" min" onChange={(v) => setT({ ...t, maxrun: v })} />
+            <Slider label="Longest single run" help="Stops with a fault if the tank hasn't filled by then" value={t.maxrun} min={5} max={240} step={5} unit=" min" onChange={(v) => setT({ ...t, maxrun: v })} />
             <Slider label="Rest between starts" help="Protects the pump from rapid on/off" value={t.minoff} min={1} max={60} unit=" min" onChange={(v) => setT({ ...t, minoff: v })} />
             {th.norise != null
               ? <Slider label="Stop if the water isn't rising after" unit={t.norise ? " min" : " (off)"} value={t.norise} min={0} max={60}
