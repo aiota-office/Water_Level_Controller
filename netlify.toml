@@ -1,0 +1,40 @@
+# Netlify: builds the JALOTA web app (webapp/frontend) from this repository.
+# Netlify hosts only the web app. The backend (FastAPI) must run somewhere else (see "Backend" below).
+
+[build]
+  base    = "webapp/frontend"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+  # "/" = the app calls /api on its own address, and Netlify passes it on to the backend (the proxy rule below).
+  VITE_API_URL = "/"
+
+# --- Backend --------------------------------------------------------------------------------------------------
+# After the backend is online at an https address, remove the "#" from the next three lines and put its address in.
+# Order matters: this rule must stay ABOVE the catch-all rule at the bottom.
+#
+# [[redirects]]
+#   from   = "/api/*"
+#   to     = "https://YOUR-BACKEND-ADDRESS/api/:splat"
+#   status = 200
+#   force  = true
+# ---------------------------------------------------------------------------------------------------------------
+
+# Single-page app: every other address opens the app (so a refresh on /owner/schedules works)
+[[redirects]]
+  from   = "/*"
+  to     = "/index.html"
+  status = 200
+
+# The service worker and the version file must always be fresh, or app updates are never noticed
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/version.json"
+  [headers.values]
+    Cache-Control = "no-store"
