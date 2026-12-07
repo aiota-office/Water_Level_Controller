@@ -4,6 +4,11 @@ All test files use one temporary database when they run together. The admin test
 tests count accounts on a fresh database, so the admin tests run last.
 """
 
+import os
+
+os.environ.setdefault("ALLOW_INSECURE_DEFAULTS", "1")      # the tests use example secrets
+
+
 
 def pytest_collection_modifyitems(items):
     # stable sort: the older tests first (they count accounts on a fresh database), then the admin and 0.7.0 feature tests

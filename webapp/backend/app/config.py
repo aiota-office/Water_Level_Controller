@@ -28,6 +28,19 @@ LOGIN_MAX_FAILURES = int(os.getenv("LOGIN_MAX_FAILURES", "5"))
 LOGIN_LOCK_MINUTES = int(os.getenv("LOGIN_LOCK_MINUTES", "15"))
 ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "developer@example.com")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "ChangeMe123")
+# The server refuses to start with example secrets (a known signing secret lets anyone make a login token; a known
+# developer password lets anyone in). Only for a trial on your own computer: ALLOW_INSECURE_DEFAULTS=1.
+ALLOW_INSECURE_DEFAULTS = os.getenv("ALLOW_INSECURE_DEFAULTS", "").lower() in ("1", "true", "yes", "on")
+_WEAK_SECRETS = {"dev-secret-change-me", "change-me-to-a-long-random-string", "changeme", "secret", "change-me"}
+_WEAK_PASSWORDS = {"changeme123", "changeme", "password", "password123", "admin123", "12345678"}
+
+
+def weak_jwt_secret() -> bool:
+    return JWT_SECRET.lower() in _WEAK_SECRETS or len(JWT_SECRET) < 24
+
+
+def weak_admin_password() -> bool:
+    return ADMIN_PASSWORD.lower() in _WEAK_PASSWORDS or ADMIN_EMAIL.lower().endswith("@example.com")
 # The first Admin login (runs the whole service: all four other logins, settings, audit log). Made on start-up when no
 # admin exists yet. Leave these empty and run `python create_admin.py` instead to keep the password out of .env.
 FIRST_ADMIN_EMAIL = os.getenv("FIRST_ADMIN_EMAIL", "")

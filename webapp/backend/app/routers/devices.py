@@ -1,4 +1,5 @@
 """Devices, remote commands (OTA config), schedules, readings and motor history."""
+import re
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Response
@@ -42,6 +43,24 @@ WIFI2_MIN_FW = (0, 3, 8)   # controllers from this version can keep a second Wi-
 STAFF_EXACT = OWNER_COMMANDS | {"FAULT RESET", "SCHED CLEAR", "REBOOT"}
 DEVELOPER_EXTRA = {"RESET YES"}
 
+# Energy meter and flow meter settings (controller firmware 0.3.14+): on/off words and numbers inside a safe range
+METER_SWITCHES = {"SET METER ON", "SET METER OFF", "SET FLOW ON", "SET FLOW OFF"}
+METER_LIMITS = {"VMIN": (0, 300), "VMAX": (0, 300), "AMAX": (0, 100), "DRYAMPS": (0, 50), "FLOWK": (1, 10000)}   # 0 = limit off (not for FLOWK)
+_METER_NUMBER = re.compile(r"^SET (VMIN|VMAX|AMAX|DRYAMPS|FLOWK) (\d{1,5}(?:\.\d{1,2})?)$", re.IGNORECASE)
+
+
+def meter_command(text: str) -> str | None:
+    """The command in its fixed upper-case form when it is a valid meter / flow setting, otherwise None."""
+    up = text.strip().upper()
+    if up in METER_SWITCHES:
+        return up
+    m = _METER_NUMBER.match(up)
+    if m:
+        lo, hi = METER_LIMITS[m.group(1)]
+        if lo <= float(m.group(2)) <= hi:
+            return up
+    return None
+
 
 def as_aware(dt: datetime | None) -> datetime | None:
     if dt is not None and dt.tzinfo is None:
@@ -65,7 +84,7 @@ def command_allowed(role: str, text: str) -> bool:
     up = text.upper()
     if role == "owner":
         return up in OWNER_COMMANDS
-    if up in STAFF_EXACT or up.startswith(STAFF_PREFIXES):
+    if up in STAFF_EXACT or up.startswith(STAFF_PREFIXES) or meter_command(text) is not None:
         return True
     return role == "developer" and up in DEVELOPER_EXTRA
 
@@ -498,6 +517,8 @@ def send_command(device_id: str, body: CommandIn, user: User = Depends(current_u
     text = " ".join(body.text.split())
     if text.upper() in STAFF_EXACT | DEVELOPER_EXTRA:
         text = text.upper()  # fixed commands; values like SSID / PASS keep their case
+    elif meter_command(text):
+        text = meter_command(text)
     if not command_allowed(user.role, text):
         raise HTTPException(403, f"'{text}' is not allowed for a {user.role}")
     if text.startswith("MOTOR "):

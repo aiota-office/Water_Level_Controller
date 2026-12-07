@@ -348,3 +348,26 @@ def test_meters_and_voltage_alert(client):
 
 def test_public_info(client):
     assert "public_url" in client.get(f"{V1}/public/info").json()
+
+
+# ---------- review fixes: meter commands and example secrets ----------
+
+def test_meter_commands_allowed_with_safe_values():
+    from app.routers.devices import command_allowed
+    for ok in ("SET METER ON", "set flow off", "SET VMIN 180", "SET AMAX 6.5", "SET DRYAMPS 2.0", "SET FLOWK 450", "SET VMAX 0"):
+        assert command_allowed("technician", ok), ok
+    for bad in ("SET VMIN 999", "SET FLOWK 0", "SET AMAX abc", "SET VMIN 180; REBOOT", "SET METER MAYBE", "SET AMAX -1"):
+        assert not command_allowed("technician", bad), bad
+    assert not command_allowed("owner", "SET VMIN 180")          # owners cannot change protection limits
+
+
+def test_server_refuses_example_secrets(monkeypatch):
+    from app import config, main
+    monkeypatch.setattr(config, "ALLOW_INSECURE_DEFAULTS", False)
+    monkeypatch.setattr(config, "JWT_SECRET", "dev-secret-change-me")
+    with pytest.raises(RuntimeError):
+        main.check_secrets()
+    monkeypatch.setattr(config, "JWT_SECRET", "x" * 40)
+    main.check_secrets()                                            # a long random secret is fine
+    monkeypatch.setattr(config, "ADMIN_PASSWORD", "ChangeMe123")
+    assert config.weak_admin_password()

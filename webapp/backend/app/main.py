@@ -40,10 +40,20 @@ def add_missing_columns() -> None:
                 conn.execute(text(f'ALTER TABLE {table.name} ADD COLUMN {col.name} {col_type}'))
 
 
+def check_secrets() -> None:
+    """Refuse to start with a known signing secret (see config.ALLOW_INSECURE_DEFAULTS)."""
+    if config.weak_jwt_secret() and not config.ALLOW_INSECURE_DEFAULTS:
+        raise RuntimeError("JWT_SECRET is missing, an example value, or shorter than 24 characters. Set a long random JWT_SECRET in .env "
+                           "(for a trial on your own computer only: ALLOW_INSECURE_DEFAULTS=1).")
+
+
 def create_first_developer() -> None:
     """On first start, make the developer account from ADMIN_EMAIL / ADMIN_PASSWORD."""
     with SessionLocal() as db:
         if db.scalars(select(User).where(User.role == "developer")).first() is None:
+            if config.weak_admin_password() and not config.ALLOW_INSECURE_DEFAULTS:
+                raise RuntimeError("There is no developer account yet, and ADMIN_EMAIL / ADMIN_PASSWORD in .env are example values. "
+                                   "Set your own email and a strong password (for a trial on your own computer only: ALLOW_INSECURE_DEFAULTS=1).")
             db.add(User(
                 email=config.ADMIN_EMAIL.lower(), password_hash=hash_secret(config.ADMIN_PASSWORD),
                 name="Developer", role="developer",
@@ -70,6 +80,7 @@ def create_first_admin() -> None:
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    check_secrets()
     Base.metadata.create_all(engine)
     add_missing_columns()
     create_first_developer()
